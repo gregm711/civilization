@@ -58,6 +58,7 @@ function select(list,fn){if(!list.length){el(main,'p','No decisions recorded yet
  let s=el(main,'select');s.setAttribute('aria-label','Select a decision');
  list.forEach((d,i)=>el(s,'option',fn(d)).value=i);
  let root=el(main,'div');s.onchange=()=>{root.replaceChildren();let d=list[s.value];if('net' in d)el(root,'p','Simulated net '+usd(d.net)+' · best possible with hindsight '+usd(d.hindsight));
+ if(d.event.method)el(root,'p','Method v'+d.event.method.version+' · '+d.event.method.method+(d.event.inventory?' · Inventory '+d.event.inventory.revision:''));
  if(d.event.process_trial)el(root,'p','One round trial from '+d.event.process_trial.source+' · '+d.event.process_trial.proposal);
  if(d.inherited?.length)el(root,'p','Inherited from '+d.inherited.join(', '));
  decision(d,root)};s.onchange()
@@ -101,7 +102,97 @@ function ledger(){
  el(a,'h2','Signals');for(let e of data.events)el(a,'p',e.id+' · '+e.status+' · '+e.attempt+' runs '+(e.error||''));
  for(let r of data.receipts)el(a,'p',r.event+' · '+r.ref+' · '+usd(r.gross-r.cost)+' · '+r.note)
 }
-let tabs={};if(runs.length)tabs['Comparison']=comparison;
+function when(s){return new Date(s*1000).toLocaleString()}
+function resources(){
+ const inv=data.inventory;
+ const items=Object.values(inv.rows);
+ const r=inv.rows;
+ function old(x){const t=Date.now()/1000;return x.stale||t>=x.stamp+x.ttl||t<x.stamp}
+ function num(v){return v==null?'Unknown':v.toLocaleString('en-US')}
+ const hero=el(main,'section','','panel feature');
+ label(hero,'Inventory '+inv.revision+' · '+when(inv.stamp));
+ el(hero,'h2','What can the portfolio use?');
+ el(hero,'p','Measured capacity and project commitments are shown separately. Only an explicit paper grant permits a reservation. A stale reading has zero reservable units.');
+ const g=el(main,'section','','grid');
+ for(const [id,title] of [['instantly_attached','Active senders assigned'],['instantly_campaign_cap','Daily campaign ceiling'],['apollo_lead_credit','Apollo lead credits left']]){
+  let x=r[id];if(!x)continue;
+  const c=card(g,title,num(x.observed));el(c,'p',old(x)?'Stale · refresh before planning':x.unit)
+ }
+ if(r.instantly_mail_sent){
+  let box=el(main,'section','','panel');el(box,'h2','Email allocation');
+  const windowEnd=new Date(r.instantly_mail_sent.stamp*1000);windowEnd.setUTCHours(0,0,0,0);
+  let day=n=>new Date(windowEnd-n*86400000).toISOString().slice(0,10);
+  el(box,'p',day(7)+' through '+day(1)+' UTC · '+num(r.instantly_mail_sent.observed)+' campaign sends. Bars show past traffic. The notes show current assignments.');
+  const groups=items.filter(x=>x.name.startsWith('instantly_mail_')&&!['instantly_mail_sent','instantly_mail_cap'].includes(x.name));
+  for(const x of groups.sort((a,b)=>b.observed-a.observed)){
+   const line=el(box,'div','','chartrow');el(line,'b',x.name.slice(15));let t=el(line,'div','','track');
+   el(t,'div','','bar').style.width=(100*(x.observed||0)/Math.max(1,r.instantly_mail_sent.observed||0))+'%';el(line,'b',num(x.observed),'money');el(box,'p',x.note);
+  }
+  for(let k of ['instantly_attached','instantly_shared','desk_recruiting_email_hold'])if(r[k])el(box,'p',r[k].name.replaceAll('_',' ')+' · '+num(r[k].observed)+' · '+r[k].note)
+ }
+ const panel=el(main,'section','','panel');
+ el(panel,'h2','Resource register');
+ const tabs=el(panel,'div','','flex');
+ let s=el(tabs,'select');s.setAttribute('aria-label','Filter by source');
+ for(let k of ['All sources',...new Set(items.map(x=>x.name.split('_')[0]))])el(s,'option',k).value=k;
+ let list=el(panel,'div');
+ const draw=()=>{
+  list.replaceChildren();
+  for(let x of items){
+   if(s.selectedIndex&&x.name.split('_')[0]!==s.value)continue;
+   const a=el(list,'details');const title=el(a,'summary',x.name.replaceAll('_',' ')+'  ·  '+num(x.observed)+' '+x.unit+(old(x)?'  /  stale':''));
+   if(x.free&&!old(x))el(title,'span',x.free+' paper units available','tag');
+   if(x.note)el(a,'p',x.note);if('change' in x)el(a,'p','Change since '+when(x.previous_stamp)+' · '+(x.change>0?'+':'')+num(x.change));
+   el(a,'p','Limit '+num(x.limit)+' · Used '+num(x.used)+' · Paper grant '+x.grant+' · Held '+x.held+' · Reservable '+(old(x)?0:x.free));
+   el(a,'p','Read '+when(x.stamp)+' · Expires '+when(x.stamp+x.ttl)+(x.reset?' · Provider reset '+x.reset:''))
+  }
+ };
+ s.onchange=draw;draw();
+ for(let h of data.reservations||[])el(panel,'p',h.event+' · '+h.resource+' × '+h.units);
+ for(let [k,n] of Object.entries(inv.orphan_holds))el(panel,'p','Absent source · '+k+' · '+n+' held');
+}
+function owners(){
+ const a=el(main,'section','','panel');
+ el(a,'h2','Mailbox assignments');
+ el(a,'p','Local details only. A dash means no analytics row. No new usage is authorized. Earlier groups include paused, completed and draft campaigns.');
+ const s=el(a,'select');s.setAttribute('aria-label','Filter mailbox assignments');
+ const rows=data.private.instantly;
+ const filters={'All inboxes':x=>true,'Assigned and active':x=>x.groups.length&&x.status===1,'Outside active campaigns':x=>!x.groups.length&&x.status===1,'Recent sends, no active assignment':x=>x.status===1&&!x.groups.length&&x.sent>0,'No listed campaigns':x=>x.status===1&&!x.groups.length&&!x.previous.length,'Non-active status':x=>x.status!==1,'Bounces recorded':x=>x.bounced>0};
+ for(const [title,f] of Object.entries(filters))el(s,'option',title+' ('+rows.filter(f).length+')').value=title;
+ let list=el(a,'section');
+ s.onchange=()=>{list.replaceChildren();
+  let sub=rows.filter(filters[s.value]);el(list,'p',sub.length+' inboxes · '+sub.reduce((n,x)=>n+(x.sent||0),0)+' reported sends · '+sub.reduce((n,x)=>n+(x.bounced||0),0)+' reported bounces · '+sub.filter(x=>x.sent==null).length+' without analytics rows');
+  for(let x of rows.filter(filters[s.value])){
+    let d=el(list,'details');
+    el(d,'summary',x.inbox+' · '+(x.groups.join(', ')||'No active assignment')+' · '+(x.sent??'—')+' sent');
+    el(d,'p','Status '+x.status+' · Configured cap '+x.daily_limit+' · Bounced '+(x.bounced??'—')+' · Warmup score '+(x.warmup??'—'));
+    for(let c of x.campaigns)el(d,'p',c);
+    el(d,'p','Earlier groups · '+(x.previous.join(', ')||'None found'))
+  }
+ };s.onchange();
+ if(data.private.heyreach?.length){
+  el(a,'h2','LinkedIn seats');
+  for(let d of data.private.heyreach){el(a,'h3',d.operator+' · Seat '+d.seat);for(let n of d.campaigns)el(a,'p',n)}
+ }
+}
+function evolution(){
+ const a=el(main,'section','','panel');
+ const st=data.evolution;
+ label(a,'Operating method '+st.version+' · '+(st.enabled?'Adaptation on':'Adaptation off'));
+ el(a,'h2',st.method);el(a,'p','A steward can select a review method from the allowed list. Owner limits, access and code stay fixed. A method change is an experiment until outcomes support it.');
+ if(!data.revisions.length)el(a,'p','No method changes yet.');
+ for(let x of [...data.revisions].reverse()){
+  let d=el(a,'details');d.open=true;
+  el(d,'summary','v'+x.parent+' → v'+x.version+' · '+x.method+(st.version===x.version?' · current':''));
+  el(d,'p',x.reason);label(d,x.source+' · '+when(x.stamp))
+ }
+}
+
+let tabs={};
+if(data.inventory)tabs['Resources']=resources;
+if(data.private?.instantly?.length)tabs['Assignments']=owners;
+if(data.evolution)tabs['Evolution']=evolution;
+if(runs.length)tabs['Comparison']=comparison;
 tabs[runs.length?'Venture workshop':'Decisions']=()=>select([...data.decisions].reverse(),d=>d.event.id+' · '+d.decision.venture);
 if(data.replay)tabs['Replay']=replay;
 tabs['Ledger']=ledger;

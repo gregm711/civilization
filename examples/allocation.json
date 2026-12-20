@@ -1,0 +1,9 @@
+{
+  "id": "shared-stock-01",
+  "signal": "Compare two paper research proposals. Estimate which evidence could change our decision. No lookups or external execution.",
+  "options": {
+    "market": {"cash": 0, "hours": 1, "cap": 4, "resources": {"research_credits": 3}},
+    "audit": {"cash": 0, "hours": 1, "cap": 4, "resources": {"research_credits": 2}}
+  },
+  "limits": {"cash": 0, "hours": 4}
+}

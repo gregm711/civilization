@@ -10,6 +10,7 @@ from pathlib import Path
 from .council import ARMS, costs, encode, validate
 from .models import SEATS
 from .commons import search
+from . import inventory, evolution
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS policy(version INTEGER PRIMARY KEY, spec TEXT NOT NULL);
@@ -46,7 +47,7 @@ class Ledger:
         self.path = Path(path)
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with self.db() as c:
-            c.executescript(SCHEMA)
+            c.executescript(SCHEMA + inventory.SCHEMA + evolution.SCHEMA)
 
     @contextmanager
     def db(self):
@@ -193,6 +194,10 @@ class Ledger:
             if not row:
                 return
             event = json.loads(row["body"])
+            inventory_revision = inventory.prepare(c, event, now)
+            method = evolution.state(c)
+            if method["enabled"] or method["version"]:
+                event["method"] = method
             available = self.outstanding(c)
             for resource, used in zip(("cash", "hours"), available):
                 event["limits"][resource] = min(
@@ -244,11 +249,14 @@ class Ledger:
                 policy=p,
                 memory=memory,
                 lead=lead,
+                inventory_revision=inventory_revision,
+                method=method,
             )
 
     def check(self, c, job, now):
         if (
             self.paused(c)
+            or evolution.state(c) != job["method"]
             or self.current(c)[0] != job["version"]
             or not c.execute(
                 "SELECT 1 FROM events WHERE lease=? AND status='working' AND until_ts>?",
@@ -287,6 +295,12 @@ class Ledger:
             spend = costs(job["event"], record["decision"]["allocation"])
             if spend != record["reserved"]:
                 raise ValueError("bad reservation")
+            record["resource_holds"] = inventory.reserve(
+                c, job, record["decision"]["allocation"], now
+            )
+            record["next_revision"] = evolution.advance(
+                c, job["event"]["id"], record["decision"], now
+            )
             record.update(
                 event=job["event"], inherited=[x["source"] for x in job["memory"]]
             )
@@ -361,6 +375,12 @@ class Ledger:
                 version=version,
                 policy=p,
                 paused=self.paused(c),
+                inventory=inventory.current(c, int(time.time())),
+                evolution=evolution.state(c),
+                revisions=rows("SELECT * FROM revisions ORDER BY version"),
+                reservations=rows(
+                    "SELECT holds.* FROM holds JOIN events ON events.id=holds.event WHERE status='decided'"
+                ),
                 outstanding=list(self.outstanding(c)),
                 events=rows("SELECT id,status,due,attempt,error FROM events"),
                 calls=rows("SELECT seat,count(*) AS attempts FROM usage GROUP BY seat"),

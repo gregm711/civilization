@@ -43,6 +43,11 @@ def main():
     cmds.add_parser("report").add_argument(
         "path", type=Path, nargs="?", default=Path(".state/report.html")
     )
+    cmds.add_parser("inventory")
+    cmds.add_parser("load").add_argument("file", type=Path)
+    cmds.add_parser("evolve").add_argument(
+        "action", choices=("on", "off", "rollback", "status")
+    )
     a = parser.parse_args()
     if a.cmd == "doctor":
         for s in SEATS:
@@ -55,7 +60,20 @@ def main():
         demo()
         return
     db = Ledger(a.db)
-    if a.cmd == "policy":
+    if a.cmd == "load":
+        from .inventory import publish
+
+        print("Inventory revision", publish(db, json.loads(a.file.read_text())))
+    elif a.cmd == "inventory":
+        print(json.dumps(db.snapshot()["inventory"], indent=2))
+    elif a.cmd == "evolve":
+        from . import evolution
+
+        with db.db() as c:
+            if a.action != "status":
+                evolution.control(c, a.action)
+            print(json.dumps(evolution.state(c)))
+    elif a.cmd == "policy":
         db.set_policy(json.loads(a.file.read_text()))
     elif a.cmd == "queue":
         print(

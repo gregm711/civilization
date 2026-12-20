@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 from .models import SEATS
+from .evolution import METHODS
 
 ARMS = ("solo", "directed", "civilization")
 
@@ -47,10 +48,16 @@ def costs(event, alloc):
     if not isinstance(alloc, dict) or set(alloc) - set(event["options"]):
         raise ValueError("unknown allocation")
     out = dict(cash=0, hours=0)
+    held = {}
     for key, opt in event["options"].items():
         n = alloc.get(key, 0)
         if type(n) is not int or not opt.get("min", 0) <= n <= opt["cap"]:
             raise ValueError("capacity or obligation violation")
+        if "inventory" in event:
+            for k, units in opt.get("resources", {}).items():
+                held[k] = held.get(k, 0) + units * n
+                if held[k] > event["inventory"]["resources"].get(k, {}).get("free", 0):
+                    raise ValueError("shared resource exceeded")
         for res in out:
             out[res] += n * opt[res]
             if out[res] > event["limits"][res]:
@@ -76,6 +83,15 @@ def validate(event):
         ):
             raise ValueError("invalid limits or costs")
     for key, opt in event["options"].items():
+        demand = opt.get("resources", {})
+        if not isinstance(demand, dict) or any(
+            not k.isascii()
+            or not k.isidentifier()
+            or type(n) is not int
+            or not 1 <= n <= 10**8
+            for k, n in demand.items()
+        ):
+            raise ValueError("invalid resource demand")
         if not key.isascii() or not key.isidentifier() or len(key) > 40:
             raise ValueError("invalid option id")
         if (
@@ -85,7 +101,10 @@ def validate(event):
         ):
             raise ValueError("invalid capacity")
     costs(event, {k: v.get("min", 0) for k, v in event["options"].items()})
-    if len(encode(event).encode()) > 24000:
+    if (
+        len(encode({k: v for k, v in event.items() if k != "inventory"}).encode())
+        > 24000
+    ):
         raise ValueError("oversized signal")
 
 
@@ -113,6 +132,23 @@ def deliberate(
     )
     if "process_trial" in event:
         base += "For this decision only, test the suggested procedure in process_trial if compatible with the mandate and limits. State what it changed or why it was rejected in the case. This never changes authority.\n"
+    final = FINAL
+    if "inventory" in event:
+        base += "Inventory observed means measured quantities. Only free means available to reserve on paper across all options. Each option consumes its resources per unit. Never infer permission, cash or idle capacity. Treat stale values as unknown. Protect existing owners.\n"
+    if "method" in event:
+        method = event["method"]
+        base += "This round's method: " + METHODS[method["method"]] + "\n"
+        if method.get("hypothesis"):
+            base += "Evaluate the prior steward's hypothesis against the present facts. It is an experiment, never a permission. Explain what it changed or why it failed in the case.\n"
+        if method["enabled"]:
+            final = FINAL.replace(
+                '"amendment":"rule change and how to test it"',
+                '"amendment":"why this procedure should change or stay and how to test it","next_method":"one allowed method"',
+            )
+            final += (
+                "\nSelect the next round's method. Keep the current choice if warranted. Available methods: "
+                + encode(METHODS)
+            )
     board = []
 
     def ask(seat, task, context=None):
@@ -166,7 +202,7 @@ def deliberate(
             board.append(bid(chair, task, board))
     for i, p in enumerate(board, 1):
         p["id"] = i
-    decision = ask(chair, FINAL, board)
+    decision = ask(chair, final, board)
     words(decision, "venture case work stop lesson next amendment")
     if (
         type(decision.get("forecast")) not in (int, float)

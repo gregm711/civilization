@@ -2,7 +2,11 @@
 
 A private, local experiment in organizing three frontier models around one owner's objectives. The owner sets the mandate and the limits. Codex, Claude and Gemini can originate work, compete for scarce resources, borrow methods, challenge assumptions and propose changes to the rules. A local ledger preserves the decisions when the models change.
 
-**Paper mode.** The runtime allocates hypothetical capacity. It has no business execution connectors. It can spend subscription quota, generate proposals and record outcomes supplied by the operator. It cannot establish demand or verify collections by itself.
+**Paper mode.** The runtime allocates hypothetical capacity. It has read-only resource collectors. It can spend subscription quota, generate proposals and record outcomes supplied by the operator. It cannot establish demand or verify collections by itself.
+
+## Private resource inventory and self-improvement
+
+[Connect a private inventory](RESOURCES.md) to the shared runtime. The decision room can show measured capacity, current assignments, historical use and explicit simulation grants separately. The owner can enable versioned changes to review methods, freeze a version or roll it back. Personal data and credentials stay out of the repository.
 
 ## See the result in one minute
 
@@ -53,7 +57,7 @@ Use only curated, non-sensitive facts. Never paste raw messages or private clien
 python3 -m civ watch --subscriptions --pulse-hours 8
 ```
 
-This stays in the foreground while the machine is awake. It checks for work every ten seconds. Omit the pulse flag for queue-only operation. A pulse may run immediately on first idle, then at the selected interval without catching up missed intervals. It uses four calls even if the result is to wait. Written wake conditions are suggestions. The runtime only observes queued facts and its clock. It does not monitor email, payments or the market.
+This stays in the foreground while the machine is awake. It checks for work every ten seconds. Omit the pulse flag for queue-only operation. A pulse may run immediately on first idle, then at the selected interval without catching up missed intervals. It uses four calls even if the result is to wait. Written wake conditions are suggestions. The runtime only observes queued facts and its clock. External observations enter through a separate inventory refresh or operator-supplied signal.
 
 The sample policy allows 12 attempts per UTC day and 6 per seat for one database, with $0 cash and 8 hours of outstanding paper capacity. A working lease lasts 15 minutes. Failed attempts consume quota. A failed or expired job requires explicit retry. A pause blocks new calls and invalidates unfinished decisions. Calls already sent can finish. Stop the foreground process with Ctrl-C. Resume clears the pause flag without starting a process.
 
