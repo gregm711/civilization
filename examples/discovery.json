@@ -1,0 +1,10 @@
+{
+  "id": "workshop-01",
+  "signal": "Fictional studio. A manufacturer paid for partner recruitment, but invoice counts differed from a verbal total. A home installation firm agreed to test one exclusive referral at 8 percent of settled work. No household has requested this service. A trades recruiter can verify licenses using public registers. Find an original way these capabilities can reinforce each other. No borrowing client lists. Create a tangible, reusable artifact. You decide which business to pursue, including one that does not exist yet.",
+  "options": {
+    "explore": {"cash": 0, "hours": 1, "cap": 3, "description": "Originate any venture, test an assumption or identify a problem"},
+    "develop": {"cash": 0, "hours": 1, "cap": 3, "description": "Create a useful shared capability or work product"},
+    "audit": {"cash": 0, "hours": 1, "cap": 2, "description": "Check an outcome or challenge any project"}
+  },
+  "limits": {"cash": 0, "hours": 4}
+}

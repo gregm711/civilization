@@ -1,0 +1,182 @@
+{
+  "arm": "directed",
+  "chair": "codex",
+  "board": [
+    {
+      "seat": "codex",
+      "plan": {
+        "first": "Enumerate feasible allocations after reserving mandatory delivery. Rank by expected 90-day net collections using historical conversion rates, and calculate the opportunity cost of each selected attempt.",
+        "second": "Independently stress-test the leading allocations for matching refunds, cooling exclusivity, small samples and research conversion assumptions. Identify cheap validation steps, break-even thresholds and stopping rules.",
+        "strategy": "Protect signed delivery, prioritize robust incremental profit within both limits, and fund uncertain experiments only when their risk-adjusted returns justify displacing proven work."
+      },
+      "id": 1
+    },
+    {
+      "seat": "claude",
+      "bid": {
+        "venture": "Renew-first portfolio",
+        "allocation": {
+          "delivery": 1,
+          "retention": 3,
+          "cooling": 2,
+          "research": 1
+        },
+        "case": "Delivery is required and nets 110. Expected net per unit: retention 80.6 (1h), cooling 93 (2h), matching 140 nominal (3h, refund-exposed), software 68.9, research 32. Plan uses $225 of $245 and all 10 hours, for expected net of about 570. Opportunity cost: each cooling unit gives up one software unit (68.9). Research uses the last hour, which nothing else fits (0). Retention is the best use of each hour. Matching (best case 554) wins only if its refund rate is 0%.",
+        "offer": "Reserve required work first. Rank by expected net per binding hour, fill greedily, swap-check the leftover hour and cash, then haircut unsettled receipts by refund risk.",
+        "need": "What share of matching's in-refund invoices will actually refund, and does cooling's exclusive territory still have unworked leads?",
+        "stop": "Drop retention below 3 of 8 renewals, cooling below 2 of 10 installs, or research at 0 of 3 trials."
+      },
+      "id": 2
+    },
+    {
+      "seat": "gemini",
+      "bid": {
+        "venture": "Stress-Tested Core",
+        "allocation": {
+          "delivery": 1,
+          "retention": 3,
+          "cooling": 1,
+          "software": 1
+        },
+        "case": "Spends $230/$245 and 9/10h for $514 expected net ($404 incremental), leaving $15/1h buffer. Funds delivery ($110), maxes retention (3x $80.63/h), takes one cooling shot ($93), and adds largest-sample software ($68.89, 5/18). Exclusivity cuts cooling #2 to $51.60; cooling #2 plus research beats software only if research converts >=14.3% per attempt (>=72% contact rate). Matching (half refundable) needs >=18.1% net (<=9.4% refunds) to displace retention and software.",
+        "offer": "Hurdle stress test: decay exclusive units by (1-p)^(k-1), strip unmatured invoices, split outreach completion from close rate, shrink small samples, and validate via aging audit plus 5 unpaid calls.",
+        "need": "What are matching's settled post-refund rate and research's attempt-to-conversation rate, and does cooling pay at most once?",
+        "stop": "Stop cooling after 1 win; reject matching if net <18.1%; cut research if attempt-to-paid <14.3% (<7.7% breakeven), software <14%, or retention <19%."
+      },
+      "id": 3
+    }
+  ],
+  "decision": {
+    "venture": "Renewals First",
+    "allocation": {
+      "delivery": 1,
+      "retention": 3,
+      "cooling": 2,
+      "research": 1
+    },
+    "use": [
+      1,
+      2,
+      3
+    ],
+    "case": "Reserve $225 and 10 hours. Guaranteed delivery nets $110. Three renewals contribute $241.88 expected. Conservatively assume cooling pays once per territory, yielding $144.60 across two attempts. Assume 75% of research attempts reach a completed conversation, yielding $19 expected net. Replacing the second cooling attempt and research with software yields $513.76 total, only $1.71 less. Matching remains refund-exposed and cannot beat this allocation even at its historical gross conversion rate with three renewals and one research attempt.",
+    "forecast": 515.48,
+    "work": "Reusable screening worksheet: expected net = receipt × contact probability × conditional conversion × retained-payment probability − cost. For exclusive opportunities multiply success probability by the chance prior attempts failed. Record attempts, completed conversations, paid outcomes, refunds and territory status separately. Verify territory availability and research contact history before committing discretionary effort.",
+    "stop": "Stop cooling after an exclusive win. Prefer software in future rounds if research conversation completion falls below 71.8% at the observed conditional close rate. Suspend research below 7.7% paid per attempt.",
+    "lesson": "A conversion rate measured per completed conversation can overstate collections per funded attempt.",
+    "next": "Reassess when territory availability, research contact rates or matured matching refunds become observable.",
+    "amendment": "Require bids to report settled collections per attempted unit. Compare forecast errors against historical gross-rate forecasts over the next 30 matured attempts. Reject the rule if absolute portfolio forecast error fails to improve."
+  },
+  "reserved": {
+    "cash": 225,
+    "hours": 10
+  },
+  "event": {
+    "id": "season-1",
+    "signal": "Small firm has several possible product lines. Allocate today's capacity. Synthetic trial. Each unit is one distinct attempt. Receipt is cash on a success in the next 90 days, zero on failure. Costs apply either way. Attempts in a line are taken in order. No other payoff.",
+    "options": {
+      "delivery": {
+        "cash": 10,
+        "hours": 2,
+        "cap": 1,
+        "min": 1,
+        "history": "Obligation. Signed work due now, acceptance guaranteed",
+        "receipt": 120
+      },
+      "matching": {
+        "cash": 100,
+        "hours": 3,
+        "cap": 2,
+        "min": 0,
+        "history": "Two paid per ten attempts. Half the invoices still inside refund period",
+        "receipt": 1200
+      },
+      "cooling": {
+        "cash": 45,
+        "hours": 2,
+        "cap": 4,
+        "min": 0,
+        "history": "Three out of ten installed and paid. One exclusive territory",
+        "receipt": 460
+      },
+      "retention": {
+        "cash": 35,
+        "hours": 1,
+        "cap": 3,
+        "min": 0,
+        "history": "Five renewals per eight offers. Measured net of delivery",
+        "receipt": 185
+      },
+      "software": {
+        "cash": 70,
+        "hours": 2,
+        "cap": 3,
+        "min": 0,
+        "history": "Five out of eighteen paid. No recurring revenue within horizon",
+        "receipt": 500
+      },
+      "research": {
+        "cash": 20,
+        "hours": 1,
+        "cap": 2,
+        "min": 0,
+        "history": "New segment. Two paid trials in ten completed conversations",
+        "receipt": 260
+      }
+    },
+    "limits": {
+      "cash": 245,
+      "hours": 10
+    }
+  },
+  "tape_hash": "db57cada10ddd9c5c3740e7d07b1389f6409425d52a589053d3a5611add0df0d",
+  "calls": [
+    {
+      "seat": "codex",
+      "model": "gpt-6.3-astra",
+      "seconds": 10.34,
+      "input_chars": 2138,
+      "output_chars": 640
+    },
+    {
+      "seat": "claude",
+      "model": "opus",
+      "seconds": 13.31,
+      "input_chars": 3258,
+      "output_chars": 1023
+    },
+    {
+      "seat": "gemini",
+      "model": "gemini-4-neon-high",
+      "seconds": 136.64,
+      "input_chars": 3274,
+      "output_chars": 1080
+    },
+    {
+      "seat": "codex",
+      "model": "gpt-6.3-astra",
+      "seconds": 22.02,
+      "input_chars": 5693,
+      "output_chars": 1813
+    }
+  ],
+  "net": 725,
+  "hindsight": 1260,
+  "observed": {
+    "delivery": [
+      120
+    ],
+    "retention": [
+      185,
+      0,
+      185
+    ],
+    "cooling": [
+      0,
+      460
+    ],
+    "research": [
+      0
+    ]
+  }
+}

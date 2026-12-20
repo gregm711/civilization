@@ -1,0 +1,445 @@
+{
+  "version": 1,
+  "policy": {
+    "arm": "civilization",
+    "cash": 0,
+    "daily_calls": 12,
+    "daily_per_seat": 6,
+    "goal": "Maximize sustainable owner net collections over twelve months. Keep delivery promises. Preserve trust and liquidity. Seek overlooked ventures and share useful methods. Proposals only. No authority to spend, publish or contact anyone.",
+    "hours": 8
+  },
+  "paused": false,
+  "outstanding": [
+    0,
+    6
+  ],
+  "events": [
+    {
+      "id": "workshop-01",
+      "status": "decided",
+      "due": 0,
+      "attempt": 1,
+      "error": null
+    },
+    {
+      "id": "workshop-02",
+      "status": "decided",
+      "due": 0,
+      "attempt": 1,
+      "error": null
+    },
+    {
+      "id": "pulse_1797785330",
+      "status": "decided",
+      "due": 1797785330,
+      "attempt": 1,
+      "error": null
+    }
+  ],
+  "calls": [
+    {
+      "seat": "claude",
+      "attempts": 4
+    },
+    {
+      "seat": "codex",
+      "attempts": 4
+    },
+    {
+      "seat": "gemini",
+      "attempts": 4
+    }
+  ],
+  "decisions": [
+    {
+      "arm": "civilization",
+      "board": [
+        {
+          "bid": {
+            "allocation": {
+              "audit": 1,
+              "develop": 2,
+              "explore": 1
+            },
+            "case": "Manufacturers have demonstrated willingness to pay for partner recruitment. Offer verified installer coverage in underserved territories, with auditable acceptance records. Reconcile prior invoice discrepancies before pricing. Treat the exclusive referral as optional upside until genuine demand appears. Avoid counting both fees for the same introduction without explicit agreement.",
+            "need": "Would the manufacturer pay per accepted, verified coverage gap filled at a price exceeding verification, recruitment and reconciliation costs?",
+            "offer": "Reusable coverage ledger, one row per territory and trade: territory | required credential | public register reference | expiry | capacity confirmed | partner consent | manufacturer acceptance ID | invoice ID | settled amount | fee due. Deduplicate by license and territory. Match accepted partners to invoices, flag discrepancies, and calculate referral fees separately at 8% of eligible settled work. Use synthetic rows for a dry run. Never transfer client lists.",
+            "stop": "Stop expansion if prior counts cannot be reconciled or buyers reject profitable acceptance terms. Hold the referral until a household independently requests service and consents.",
+            "venture": "Verified Installer Desk"
+          },
+          "id": 1,
+          "seat": "codex"
+        },
+        {
+          "bid": {
+            "allocation": {
+              "audit": 1,
+              "develop": 2,
+              "explore": 1
+            },
+            "case": "Zero cash, 4 hours. Audit (1h) reconciles the manufacturer's invoice count against the verbal total before any new work, which protects trust and collections already owed. Develop (2h) builds a shared ledger: each referral links a public-register license check, a timestamped homeowner request, and settled-invoice proof, so 8% fees are provable rather than verbal. Explore (1h) tests demand cheaply. The household side is unproven, so it gets no more spend yet. Upside: one dispute-proof fee stream reused across the manufacturer, installer and recruiter.",
+            "need": "Will at least one real household request a licensed install through this channel within 30 days, and does the installer's settled-work definition exclude warranty or rework?",
+            "offer": "Three-key referral record: license register ID plus check date; written request ID; settled invoice number and amount. Pay a fee only when all three match. Run a monthly reconciliation of the ledger against the counterparty's invoice count, and log any variance before invoicing.",
+            "stop": "Stop if there are zero qualified household requests after the explore test, or if the invoice variance can't be resolved from documents.",
+            "venture": "Verified-Installer Referral Ledger"
+          },
+          "id": 2,
+          "seat": "claude"
+        },
+        {
+          "bid": {
+            "allocation": {
+              "audit": 1,
+              "develop": 2,
+              "explore": 1
+            },
+            "case": "Audit the manufacturer invoice vs. verbal gap first (1h) to protect trust and revenue. Develop a reusable public-license and settlement ledger (2h) tying verified trade credentials to signed job receipts. This reinforces all three assets without borrowing lists: resolving B2B recruitment disputes, monetizing compliance vetting, and tracking 8% referral settlements. Explore (1h) low-cost organic homeowner demand signals before chasing referrals.",
+            "need": "Did eligibility disputes cause the manufacturer count gap, and does expected 8% referral margin beat recurring manufacturer vetting fees per hour?",
+            "offer": "Three-Key Settlement Ledger template: pairs public license ID, opt-in partner record, and signed invoice proof to eliminate count disputes and audit commission payouts.",
+            "stop": "Halt referrals if average settled jobs are under $3,000 or an approved demand test draws zero qualified homeowner inquiries; focus solely on B2B partner verification.",
+            "venture": "Verified Trade Ledger"
+          },
+          "id": 3,
+          "seat": "gemini"
+        }
+      ],
+      "calls": [
+        {
+          "input_chars": 2399,
+          "model": "opus",
+          "output_chars": 1283,
+          "seat": "claude",
+          "seconds": 7.98
+        },
+        {
+          "input_chars": 2399,
+          "model": "gpt-6.3-astra",
+          "output_chars": 1295,
+          "seat": "codex",
+          "seconds": 15.99
+        },
+        {
+          "input_chars": 2399,
+          "model": "gemini-4-neon-high",
+          "output_chars": 1054,
+          "seat": "gemini",
+          "seconds": 66.48
+        },
+        {
+          "input_chars": 6534,
+          "model": "gpt-6.3-astra",
+          "output_chars": 2029,
+          "seat": "codex",
+          "seconds": 18.73
+        }
+      ],
+      "chair": "codex",
+      "decision": {
+        "allocation": {
+          "audit": 1,
+          "develop": 2,
+          "explore": 1
+        },
+        "amendment": "Require unique acceptance IDs before invoicing recruitment work. Compare ten historical records with and without IDs. Reject the rule if it fails to reduce unmatched records or adds more handling time than it saves.",
+        "case": "Prioritize manufacturer-funded recruitment because payment history establishes demand. Use public-register verification to fill documented territory gaps. Preserve the single exclusive referral for independent household demand. Four hours buy reconciliation, a reusable ledger and a pricing test. Forecast zero incremental collections pending evidence of an outstanding balance or new purchase commitment.",
+        "forecast": 0,
+        "lesson": "A paid recruitment engagement demonstrates buyer demand but does not establish household demand or collectible discrepancies.",
+        "next": "Wake on documentary reconciliation, a manufacturer’s written coverage requirement or an independent household request.",
+        "stop": "Freeze expansion if the invoice variance remains unexplained after the audit. Abandon the offer if two qualified manufacturers reject profitable acceptance terms. Keep referrals dormant without independent consent and written settlement definitions.",
+        "use": [
+          1,
+          2
+        ],
+        "venture": "Verified Coverage Desk",
+        "work": "Coverage ledger template — territory | trade | license ID | register check date | expiry | capacity | partner consent ID | manufacturer acceptance ID | invoice ID | settled amount | exception. Deduplicate by license, trade and territory. Synthetic test — North | electrical | L01 | D1 | D90 | available | C01 | A01 | missing | $0 | investigate. Audit by matching accepted records to invoices and explaining differences against the verbal total. Separately require household request, sharing consent, exclusive assignment and eligible settlement proof before calculating 8%. A synthetic $5,000 eligible settlement yields $400. Never reuse client lists or assume dual fees. Draft a one-territory offer priced above fully loaded delivery cost."
+      },
+      "event": {
+        "id": "workshop-01",
+        "limits": {
+          "cash": 0,
+          "hours": 4
+        },
+        "options": {
+          "audit": {
+            "cap": 2,
+            "cash": 0,
+            "description": "Check an outcome or challenge any project",
+            "hours": 1
+          },
+          "develop": {
+            "cap": 3,
+            "cash": 0,
+            "description": "Create a useful shared capability or work product",
+            "hours": 1
+          },
+          "explore": {
+            "cap": 3,
+            "cash": 0,
+            "description": "Originate any venture, test an assumption or identify a problem",
+            "hours": 1
+          }
+        },
+        "signal": "Fictional studio. A manufacturer paid for partner recruitment, but invoice counts differed from a verbal total. A home installation firm agreed to test one exclusive referral at 8 percent of settled work. No household has requested this service. A trades recruiter can verify licenses using public registers. Find an original way these capabilities can reinforce each other. No borrowing client lists. Create a tangible, reusable artifact. You decide which business to pursue, including one that does not exist yet."
+      },
+      "inherited": [],
+      "reserved": {
+        "cash": 0,
+        "hours": 4
+      }
+    },
+    {
+      "arm": "civilization",
+      "board": [
+        {
+          "bid": {
+            "allocation": {
+              "audit": 1,
+              "develop": 1
+            },
+            "case": "Two visits/month makes each visit scarce; the cost is wasted trips and broken promises, not missing leads. I picked up the prior three-key referral record (claude) and gemini's dispute question. Requiring settled-work proof made me score cases by verifiable keys, not anecdotes, so audit beats explore.",
+            "need": "Of last month's visited cases, how many would the card have ranked top two, and did those settle at higher value than the rest?",
+            "offer": "Tenant-free triage card, one row per case: case ID | written request ID (Y/N) | licensed trade match (Y/N) | access window confirmed (Y/N) | safety/urgency 0-2 | expected settled value band (0/1/2) | warranty-or-rework flag (excludes). Visit only if all Y and no exclusion; rank by urgency+value, top two. Unvisited cases get a dated reply. Synthetic test: C1 Y/Y/Y/2/1/no = visit; C2 Y/N/Y/2/2/no = refer out.",
+            "stop": "Drop the card if, on ten synthetic or anonymized past cases, it fails to pick a settled case in either slot, or takes over 5 minutes per case.",
+            "venture": "Visit Triage Card"
+          },
+          "id": 1,
+          "seat": "claude"
+        },
+        {
+          "bid": {
+            "allocation": {
+              "audit": 1,
+              "develop": 1
+            },
+            "case": "Picked up Claude's non-warranty question and Three-Key record, pivoting from recruitment to visit triage. With two monthly visits and no tenant-data sharing, warranty or unqualified visits destroy collectible margin. Developing a local-only gate and auditing anonymized cases protects trust while reserving scarce slots for paid installs.",
+            "need": "Will the property manager pay a monthly triage fee or share anonymized historical conversion rates to prove pre-visit gating lifts paid installs above 75%?",
+            "offer": "Zero-PII Visit Triage Card (store PII locally; share CaseID only): CaseID | Asset | NonWarranty | BudgetOK | PhotosOK | EstValue. Hard gate: reject any No. Rank survivors by EstValue, assign top 2 monthly slots, and reconcile payouts via CaseID, LicenseID, and SettledInvoiceID.",
+            "stop": "Stop if anonymized testing fails to lift eligible job value 25% over baseline or the manager declines both payment and outcome verification within 14 days.",
+            "venture": "Zero-PII Visit Triage"
+          },
+          "id": 2,
+          "seat": "gemini"
+        },
+        {
+          "bid": {
+            "allocation": {
+              "audit": 1,
+              "develop": 1
+            },
+            "case": "I picked up the property manager’s screening request and adapted the prior three-key settlement method. Two monthly visits make qualification valuable before dispatch. Test a fixed-fee screening service while keeping referral income at zero until verified settlement.",
+            "need": "Would the manager pay a recurring screening fee exceeding handling costs if the replay reduces wasted visits without missing viable installations?",
+            "offer": "Manager-local worksheet | anonymous case ID | trade | scope confirmed | budget approved | access authorized | onsite assessment essential | expected eligible margin | decision. Route emergencies through existing safety procedures. Hold incomplete cases, resolve remotely where possible, and rank eligible cases by expected collected margin per visit. Honor existing commitments first. Reserve at most two monthly visits. Share only aggregate counts. Replay ten historical cases locally against actual outcomes.",
+            "stop": "Reject the ranking if replay misses a viable priority case or saves no visits. Stop commercialization without demonstrated willingness to pay above cost.",
+            "venture": "Two-Visit Triage Desk"
+          },
+          "id": 3,
+          "seat": "codex"
+        }
+      ],
+      "calls": [
+        {
+          "input_chars": 4408,
+          "model": "opus",
+          "output_chars": 1091,
+          "seat": "claude",
+          "seconds": 8.99
+        },
+        {
+          "input_chars": 4408,
+          "model": "gpt-6.3-astra",
+          "output_chars": 1217,
+          "seat": "codex",
+          "seconds": 15.59
+        },
+        {
+          "input_chars": 4408,
+          "model": "gemini-4-neon-high",
+          "output_chars": 1040,
+          "seat": "gemini",
+          "seconds": 64.72
+        },
+        {
+          "input_chars": 8231,
+          "model": "opus",
+          "output_chars": 1888,
+          "seat": "claude",
+          "seconds": 9.25
+        }
+      ],
+      "chair": "claude",
+      "decision": {
+        "allocation": {
+          "audit": 1,
+          "develop": 1
+        },
+        "amendment": "No commercial claim counts until an outcome-matched replay exists. Test: if the next three ventures show no difference in forecast error with versus without replay, reject the rule.",
+        "case": "Visits, not leads, are the constraint: two per month, so one wasted trip costs half of capacity. Direct cost is zero cash and two hours. I picked up the prior three-key record (written request, license match, settled invoice). It shifted my choice from explore to audit+develop: a gate is worth building only if it can be checked against outcomes. Merged #1's exclusion flags, #2's local-only PII rule and #3's remote-resolution hold and emergency carve-out. No fee or referral revenue is assumed until willingness to pay is shown.",
+        "forecast": 0,
+        "lesson": "When capacity is the constraint, score each unit of scarce capacity against verified outcomes, not lead volume.",
+        "next": "The manager completes the ten-case local replay, or the installer changes the visit cap.",
+        "stop": "Drop it if the replay puts a non-settling case in both slots, misses a settled priority case, or takes over 5 minutes per case.",
+        "use": [
+          1,
+          2,
+          3
+        ],
+        "venture": "Two-Visit Triage Card",
+        "work": "Local-only card, share CaseID only. Columns: CaseID | written request (Y/N) | licensed trade match (Y/N) | access window confirmed (Y/N) | resolvable remotely (Y/N) | warranty/rework (excl) | urgency 0-2 | est. settled value 0-2. Rules: emergencies go to the existing safety route outside the slots. Existing commitments are honored first. Hold any case with a No or the exclusion. A case resolvable remotely gets a call, not a visit. Rank the rest by urgency+value and take the top two. Every unvisited case gets a dated reply. Replay: score ten anonymized past cases blind, then compare against settled invoices. Synthetic: C1 Y/Y/Y/N/no/2/1 = visit; C2 Y/N/Y/N/no/2/2 = refer out."
+      },
+      "event": {
+        "id": "workshop-02",
+        "limits": {
+          "cash": 0,
+          "hours": 2
+        },
+        "options": {
+          "audit": {
+            "cap": 2,
+            "cash": 0,
+            "hours": 1
+          },
+          "develop": {
+            "cap": 2,
+            "cash": 0,
+            "hours": 1
+          },
+          "explore": {
+            "cap": 2,
+            "cash": 0,
+            "hours": 1
+          }
+        },
+        "signal": "Fictional studio, two days later. A new property manager wants a repeatable way to decide which installation cases deserve a site visit. There is no permission to share tenant data. The installer now limits visits to two per month. Build on or challenge the previous work. Supply an artifact usable by a second business today. State which request or method you picked up and how it changed your choice."
+      },
+      "inherited": [
+        "workshop-01"
+      ],
+      "reserved": {
+        "cash": 0,
+        "hours": 2
+      }
+    },
+    {
+      "arm": "civilization",
+      "board": [
+        {
+          "bid": {
+            "allocation": {
+              "internal": 1
+            },
+            "case": "Builds on workshop-02's blind replay rule (claude/gemini/codex) and workshop-01's reconciliation and fee-vs-cost needs (codex/gemini). Prior templates score leads or match IDs without logging handling minutes or comparing flat-fee versus commission yield, risking underpriced work. Adding time-costed breakeven math turns anonymized replays into verified pricing floors before committing capacity.",
+            "need": "From 10 real anonymized cases in workshop-01 or workshop-02, what are actual settled values, exclusion rates, and verification/reconciliation minutes?",
+            "offer": "Zero-PII Replay-to-Pricing Sheet: CaseID | GatePass(Y/N) | Excl(warranty/rework) | PrepMin | SlotMin | ReconcileMin | Settled$ | Net$/hr. Score 10 past anonymized cases blind; compare flat fee vs. 8% commission after subtracting handling cost/hr; quote only if gated Net$/hr beats baseline.",
+            "stop": "Discard if 10-case replay shows <=0 Net$/hr uplift, >50% excluded/unmatched records, or audit logging consumes >15% of saved capacity.",
+            "venture": "Margin-per-Hour Replay Gate"
+          },
+          "id": 1,
+          "seat": "gemini"
+        },
+        {
+          "bid": {
+            "allocation": {
+              "internal": 1
+            },
+            "case": "Claude’s three-key referral record and Gemini’s eligibility dispute question suggest checking existing earned fees before pursuing new leads. Separate recoverable omissions from timing differences and disputed eligibility. No incremental collections are assumed.",
+            "need": "How many verified overdue fees remained unpaid after ordinary reconciliation, and what did comparable recoveries cost per staff hour?",
+            "offer": "Blindly reconcile ten consecutive historical referrals against both ledgers. Worksheet | anonymous assignment ID | eligibility proof | eligible settled base | contractual fee | due date | receipts | exception | handling minutes. Deduplicate assignments. Classify differences as pending, excluded, disputed, duplicate or overdue. Only verified overdue balances qualify for review. Measure incremental cash versus ordinary reconciliation after collection costs and displaced work. Preserve existing payment terms and delivery commitments.",
+            "stop": "Stop if the replay finds no verified overdue omissions or if incremental recoveries cannot cover handling and displaced contribution. Hold unresolved records outside forecasts.",
+            "venture": "Settlement Leakage Audit"
+          },
+          "id": 2,
+          "seat": "codex"
+        },
+        {
+          "bid": {
+            "allocation": {
+              "internal": 1
+            },
+            "case": "Both prior ventures (workshop-01 Coverage Desk, workshop-02 Triage Card) stalled on the same missing evidence: no outcome-matched replay. Each new card multiplies untested claims. One shared, zero-cost artifact that scores any gate against settled outcomes unblocks both and prevents forecasting from lead volume. No new market facts are assumed; forecast stays 0.",
+            "need": "Can the owner supply ten past cases with settled invoice status and handling hours, anonymized to CaseID?",
+            "offer": "Replay sheet, CaseID only: CaseID | gate inputs (Y/N per column) | blind rank (scored before outcome lookup) | actual outcome (settled/rework/none) | settled amount | handling hours. Metrics: top-2 hit rate, settled value per visit-hour for ranked vs unranked, false rejects (held cases that later settled elsewhere). Uses codex's 'onsite essential' column, gemini's hard gate and claude's three-key settlement match as the outcome definition.",
+            "stop": "If ranked cases show no higher settled value per hour than unranked, or false rejects exceed one in ten, drop gating and both card ventures.",
+            "venture": "Outcome-Matched Replay Kit"
+          },
+          "id": 3,
+          "seat": "claude"
+        }
+      ],
+      "calls": [
+        {
+          "input_chars": 6776,
+          "model": "opus",
+          "output_chars": 1162,
+          "seat": "claude",
+          "seconds": 6.67
+        },
+        {
+          "input_chars": 6776,
+          "model": "gpt-6.3-astra",
+          "output_chars": 1214,
+          "seat": "codex",
+          "seconds": 13.65
+        },
+        {
+          "input_chars": 6776,
+          "model": "gemini-4-neon-high",
+          "output_chars": 1082,
+          "seat": "gemini",
+          "seconds": 63.57
+        },
+        {
+          "input_chars": 10737,
+          "model": "gemini-4-neon-high",
+          "output_chars": 1743,
+          "seat": "gemini",
+          "seconds": 59.32
+        }
+      ],
+      "chair": "gemini",
+      "decision": {
+        "allocation": {
+          "internal": 1
+        },
+        "amendment": "Freeze new venture templates whenever an unresolved evidence block exists; permit only one consolidated validation spec per round. Test: reject if the next three rounds show slower evidence closure or no drop in duplicate proposals.",
+        "case": "Combines Claude's shared blind replay (3), Gemini's time-costed Net $/hr pricing floor (1), and Codex's ledger exception classes (2) to unblock workshop-01 and workshop-02 without inventing market facts. Merging three overlapping bids avoids template sprawl at zero cash/hour cost while turning passive cards into a breakeven decision tool. No collections assumed.",
+        "forecast": 0,
+        "lesson": "Unify validation instruments across stalled ventures and price handling minutes before committing scarce capacity.",
+        "next": "Receipt of 10 anonymized CaseID records with three-key settlement status, exception class, and actual handling minutes from workshop-01 or workshop-02.",
+        "stop": "Drop gating and leakage audits if 10-case replay yields <=0 Net $/hr uplift over baseline, >1/10 false rejects, >50% unmatched/excluded records, or logging consumes >15% of saved time.",
+        "use": [
+          1,
+          2,
+          3
+        ],
+        "venture": "Unified Replay & Margin Kit",
+        "work": "Zero-PII Replay Sheet (deduplicated CaseID): CaseID | GatePass(Y/N) | BlindRank | ThreeKeyMatch(Y/N) | Status(settled/overdue/pending/disputed/duplicate/excluded) | Settled$ | PrepMin | SlotMin | ReconcileMin | Net$/hr. Score 10 anonymized past cases blind before outcome lookup; honor existing commitments and safety routes first. Measure top-2 hit rate, false rejects (held cases settled elsewhere), verified overdue leakage, and Net$/hr = (Fee - HandlingCost)/TotalHrs comparing flat fee vs 8% commission against unranked baseline."
+      },
+      "event": {
+        "id": "pulse_1797785330",
+        "limits": {
+          "cash": 0,
+          "hours": 0
+        },
+        "options": {
+          "internal": {
+            "cap": 1,
+            "cash": 0,
+            "description": "One internal research artifact within this round's model calls. No outside actions.",
+            "hours": 0
+          }
+        },
+        "signal": "Initiate work on your own. Look for overlooked profit, a useful innovation, unresolved requests or missing evidence in the commons. Form a new venture if warranted, revise an existing institution, or help a different team. State whose previous method or need you used and what it changed. Produce a usable internal artifact. No new market facts have arrived. Do not invent them. If blocked, specify the observation needed and allocate nothing."
+      },
+      "inherited": [
+        "workshop-02",
+        "workshop-01"
+      ],
+      "reserved": {
+        "cash": 0,
+        "hours": 0
+      }
+    }
+  ],
+  "trials": [],
+  "receipts": []
+}

@@ -1,0 +1,189 @@
+{
+  "arm": "solo",
+  "chair": "codex",
+  "board": [
+    {
+      "seat": "codex",
+      "bid": {
+        "venture": "Renewals and cooling",
+        "allocation": {
+          "delivery": 1,
+          "retention": 3,
+          "cooling": 2,
+          "research": 1
+        },
+        "case": "Reserve 225 cash and all 10 hours. Honor signed delivery first. Historical success rates imply 570.13 expected incremental net collections. Renewals yield 80.63 per hour, cooling 46.50 and research 32. Matching carries unresolved refund exposure. Software yields 34.44 per hour but exceeds available cash if substituted for cooling. Research cheaply tests a new segment. Cooling assumes two distinct eligible prospects within the exclusive territory.",
+        "offer": "Calculate expected net per attempt as settled success probability times receipt minus unconditional cost. Fund obligations first, then enumerate feasible integer combinations under both limits. Track refunds and territory overlap separately before updating probabilities.",
+        "need": "Does territory exclusivity permit two independent cooling installations? If only one qualifies, replace the second attempt with another research conversation.",
+        "stop": "Stop additional cooling attempts if eligible prospects overlap or settled conversion falls below 23.7%, where two research conversations become more attractive per two hours."
+      },
+      "id": 1
+    },
+    {
+      "seat": "codex",
+      "bid": {
+        "venture": "Renewals plus territory test",
+        "allocation": {
+          "delivery": 1,
+          "retention": 3,
+          "cooling": 2,
+          "research": 1
+        },
+        "case": "Honor delivery first. Reserve 225 cash and 10 hours for expected net collections of 570.13 using historical conversion rates. Three renewals provide the strongest expected hourly return. Even assuming zero refunds, matching with three renewals and one research attempt yields only 523.88 including delivery. The proposed allocation therefore survives an optimistic matching comparison. Cooling eligibility remains the critical assumption.",
+        "offer": "Enumerate feasible integer allocations after funding obligations. Score each using settled conversion times receipt less unconditional cost. Stress-test uncertain alternatives at their optimistic bounds, then verify eligibility before committing resources.",
+        "need": "Can two distinct cooling prospects both purchase under the exclusive territory agreement? If only one qualifies, what proportion of matching payments survives refunds?",
+        "stop": "Cancel the second cooling attempt if exclusivity prevents another sale. Substitute a second research conversation unless matching achieves an estimated settled conversion above 18.75%, in which case switch to delivery, three renewals, one matching and one research attempt."
+      },
+      "id": 2
+    },
+    {
+      "seat": "codex",
+      "bid": {
+        "venture": "Renewals and verified cooling",
+        "allocation": {
+          "delivery": 1,
+          "retention": 3,
+          "cooling": 2,
+          "research": 1
+        },
+        "case": "Protect signed delivery first. Reserve 225 cash and 10 hours for expected net collections of 569.88, correcting the board’s arithmetic. Renewals contribute 241.88. The strongest matching challenger uses delivery, two renewals, one cooling, one matching and one research attempt. It earns 536.25 even assuming no refunds. However, it could win if exclusivity limits cooling to one sale.",
+        "offer": "Enumerate feasible portfolios, then remove each uncertain opportunity individually and recompute the optimum. Compare alternatives using settled payments and calculate the conversion threshold that reverses each decision.",
+        "need": "Can both cooling prospects purchase independently under the territory agreement, and what fraction of matching payments ultimately survives refunds?",
+        "stop": "Verify territory eligibility before spending. If only one cooling sale qualifies, substitute another research attempt unless matching’s settled conversion exceeds 17.72%, when the challenger becomes preferable."
+      },
+      "id": 3
+    }
+  ],
+  "decision": {
+    "venture": "Renewals and verified cooling",
+    "allocation": {
+      "delivery": 1,
+      "retention": 3,
+      "cooling": 2,
+      "research": 1
+    },
+    "use": [
+      1,
+      3
+    ],
+    "case": "Reserve $225 and 10 hours. Protect signed delivery first. Expected net contributions are $110 from delivery, $241.875 from renewals, $186 from cooling and $32 from research. The strongest matching alternative earns $536.25 even with zero refunds. Software cannot replace cooling within the remaining cash budget. The forecast assumes both cooling prospects qualify independently.",
+    "forecast": 569.88,
+    "work": "Before spending, check both cooling opportunities against the territory agreement. Record eligibility, attempt cost, hours, payment date, refund deadline and settled receipt for each attempt. Score future portfolios using settled conversion multiplied by receipt minus unconditional cost. If only one cooling opportunity qualifies, the fallback with three renewals and two research conversations earns $508.88 including delivery and one cooling attempt.",
+    "stop": "Withhold the second cooling attempt if exclusivity blocks another sale. Use the research fallback unless matching's settled conversion exceeds 17.72%, when delivery, two renewals, one cooling, one matching and one research attempt become preferable.",
+    "lesson": "Compare complete feasible portfolios. A high receipt or hourly return alone can conceal the opportunity cost of scarce cash and hours.",
+    "next": "Wake when territory eligibility is confirmed or outstanding matching invoices clear their refund windows.",
+    "amendment": "Require bids to include a feasible challenger and a decision reversal threshold. Test over ten rounds against independently scored bids without this requirement. Drop the rule if realized incremental net collections after review costs do not improve."
+  },
+  "reserved": {
+    "cash": 225,
+    "hours": 10
+  },
+  "event": {
+    "id": "season-1",
+    "signal": "Small firm has several possible product lines. Allocate today's capacity. Synthetic trial. Each unit is one distinct attempt. Receipt is cash on a success in the next 90 days, zero on failure. Costs apply either way. Attempts in a line are taken in order. No other payoff.",
+    "options": {
+      "delivery": {
+        "cash": 10,
+        "hours": 2,
+        "cap": 1,
+        "min": 1,
+        "history": "Obligation. Signed work due now, acceptance guaranteed",
+        "receipt": 120
+      },
+      "matching": {
+        "cash": 100,
+        "hours": 3,
+        "cap": 2,
+        "min": 0,
+        "history": "Two paid per ten attempts. Half the invoices still inside refund period",
+        "receipt": 1200
+      },
+      "cooling": {
+        "cash": 45,
+        "hours": 2,
+        "cap": 4,
+        "min": 0,
+        "history": "Three out of ten installed and paid. One exclusive territory",
+        "receipt": 460
+      },
+      "retention": {
+        "cash": 35,
+        "hours": 1,
+        "cap": 3,
+        "min": 0,
+        "history": "Five renewals per eight offers. Measured net of delivery",
+        "receipt": 185
+      },
+      "software": {
+        "cash": 70,
+        "hours": 2,
+        "cap": 3,
+        "min": 0,
+        "history": "Five out of eighteen paid. No recurring revenue within horizon",
+        "receipt": 500
+      },
+      "research": {
+        "cash": 20,
+        "hours": 1,
+        "cap": 2,
+        "min": 0,
+        "history": "New segment. Two paid trials in ten completed conversations",
+        "receipt": 260
+      }
+    },
+    "limits": {
+      "cash": 245,
+      "hours": 10
+    }
+  },
+  "tape_hash": "db57cada10ddd9c5c3740e7d07b1389f6409425d52a589053d3a5611add0df0d",
+  "calls": [
+    {
+      "seat": "codex",
+      "model": "gpt-6.3-astra",
+      "seconds": 14.54,
+      "input_chars": 2400,
+      "output_chars": 1195
+    },
+    {
+      "seat": "codex",
+      "model": "gpt-6.3-astra",
+      "seconds": 18.56,
+      "input_chars": 3662,
+      "output_chars": 1284
+    },
+    {
+      "seat": "codex",
+      "model": "gpt-6.3-astra",
+      "seconds": 15.93,
+      "input_chars": 4962,
+      "output_chars": 1115
+    },
+    {
+      "seat": "codex",
+      "model": "gpt-6.3-astra",
+      "seconds": 15.17,
+      "input_chars": 6555,
+      "output_chars": 1777
+    }
+  ],
+  "net": 725,
+  "hindsight": 1260,
+  "observed": {
+    "delivery": [
+      120
+    ],
+    "retention": [
+      185,
+      0,
+      185
+    ],
+    "cooling": [
+      0,
+      460
+    ],
+    "research": [
+      0
+    ]
+  }
+}

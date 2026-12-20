@@ -1,0 +1,98 @@
+"""Cross-event discovery. One ledger is one information-sharing boundary."""
+
+import json
+import re
+
+
+def postings(c):
+    for row in c.execute("""SELECT event,payload,gross,cost FROM decisions
+             LEFT JOIN receipts USING(event) ORDER BY seq DESC"""):
+        d = json.loads(row["payload"])
+        answer = d["decision"]
+        for b in d["board"]:
+            if "bid" in b:
+                yield dict(
+                    source=row["event"],
+                    author=b["seat"],
+                    venture=b["bid"]["venture"],
+                    cited=b["id"] in answer["use"],
+                    offer=b["bid"]["offer"],
+                    need=b["bid"]["need"],
+                    resolved=row["gross"] is not None,
+                )
+        yield dict(
+            source=row["event"],
+            author=d["chair"],
+            venture=answer["venture"],
+            cited=True,
+            offer=answer["work"],
+            need=answer["next"],
+            resolved=row["gross"] is not None,
+        )
+
+
+def search(c, query, limit=5, exclude=()):
+    terms = set(re.findall(r"[a-z]{4,}", query.lower())) - set(
+        "with this work proposed that which only from other when facts what must their they will were into your have then".split()
+    )
+    ranks = []
+    for r in postings(c):
+        if r["source"] in exclude:
+            continue
+        tokens = set(
+            re.findall(
+                r"[a-z]{4,}",
+                (r["venture"] + " " + r["need"] + " " + r["offer"]).lower(),
+            )
+        )
+        overlap = len(tokens & terms)
+        if overlap or not query:
+            ranks.append((overlap, r))
+    return [
+        item
+        for _, item in sorted(ranks, key=lambda x: (x[0], x[1]["cited"]), reverse=True)[
+            :limit
+        ]
+    ]
+
+
+def pulse(db, now, interval):
+    """Originates internal work without assigning a business. No backfill on wake."""
+    if interval < 3600:
+        raise ValueError("minimum pulse interval is one hour")
+    with db.db() as c:
+        if db.paused(c):
+            return False
+        if c.execute(
+            "SELECT 1 FROM events WHERE status='working' OR (status='queued' AND due<=?)",
+            (now,),
+        ).fetchone():
+            return False
+        last = c.execute("SELECT value FROM controls WHERE name='pulse'").fetchone()
+        if last and now - last[0] < interval:
+            return False
+        c.execute("INSERT OR REPLACE INTO controls VALUES('pulse',?)", (now,))
+        body = {
+            "id": f"pulse_{now}",
+            "signal": "Initiate work on your own. Look for overlooked profit, a useful innovation, unresolved requests or missing evidence in the commons. Form a new venture if warranted, revise an existing institution, or help a different team. State whose previous method or need you used and what it changed. Produce a usable internal artifact. No new market facts have arrived. Do not invent them. If blocked, specify the observation needed and allocate nothing.",
+            "options": {
+                "internal": {
+                    "cap": 1,
+                    "hours": 0,
+                    "cash": 0,
+                    "description": "One internal research artifact within this round's model calls. No outside actions.",
+                }
+            },
+            "limits": {"cash": 0, "hours": 0},
+        }
+        c.execute(
+            "INSERT INTO events(id,body,due,status) VALUES(?,?,?,'queued')",
+            (
+                body["id"],
+                json.dumps(
+                    body, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                ),
+                now,
+            ),
+        )
+        return True

@@ -1,0 +1,174 @@
+{
+  "arm": "directed",
+  "chair": "claude",
+  "board": [
+    {
+      "seat": "claude",
+      "plan": {
+        "first": "Lock the guaranteed base: fund delivery x1 (required, +110 net) and research x1 (independent prepaid job, +240 net). Then verify that the single remaining cooling owner is eligible, meaning not an apartment, before reserving cooling x1 (45 cash, 2h). Cooling is worth roughly +185 expected at a 1-in-2 settled rate per attempt. If eligibility fails, release those 2 hours to software x1, which has a 5/18 settled rate and about +69 expected.",
+        "second": "Price the last free hour (cash left: 90) using settled collections per funded attempt, not per-conversation conversion. Compare research unit 2 (unknown, 20 cash) with retention x1 (2 of 6 recent offers renewed, only two renewals left, about +27 expected). Run a cheap check first: ask the research buyers whether a second prepay is available. Fund research unit 2 only if a prepay is confirmed. Otherwise fund retention x1, or leave the hour idle if the remaining renewal looks unlikely. Report forecast versus outcome so the 30-attempt forecast-error rule can be scored.",
+        "strategy": "Secure the promised and prepaid cash first (delivery, research x1), place the one highest-expected-value risky bet in cooling after a cheap eligibility check, and spend the last hour only on evidence of settled per-attempt collections. Recommended allocation is {delivery:1, research:1, cooling:1, retention:1}, which uses 135 cash and 6 hours, with retention swapped for research unit 2 if a second prepay is confirmed."
+      },
+      "id": 1
+    },
+    {
+      "seat": "gemini",
+      "bid": {
+        "venture": "Prepay-Gated Portfolio",
+        "allocation": {
+          "delivery": 1,
+          "research": 2,
+          "cooling": 1
+        },
+        "case": "Uses 95/165 cash, 6/6 hours. Locks required delivery (+110) and prepaid research #1 (+240); reserves cooling (+185 EV at 1/2) pending non-apartment check. Disputes board's retention #1 (+27 EV at 2/6, 35 cash, 18.9% breakeven) for research #2 (20 cash, 7.7% breakeven; +110 EV at 2/4 pooled). Research #2 beats retention above 18% settled odds with 15 less cash at risk.",
+        "offer": "Settled-EV/hour gate: rank attempts by (p*receipt - cash)/hours using settled outcomes, run free eligibility/prepay checks before committing, and log forecast errors to score the 30-attempt rule.",
+        "need": "Is the cooling owner non-apartment eligible, and do research #2 buyers clear 18% settled odds or prepay?",
+        "stop": "Reassign cooling to software if apartment-ineligible; swap research #2 to retention if buyer check shows <18% close odds; retire gate if 30-attempt error fails to improve."
+      },
+      "id": 2
+    },
+    {
+      "seat": "codex",
+      "bid": {
+        "venture": "Prepay-first collections",
+        "allocation": {
+          "delivery": 1,
+          "research": 1,
+          "cooling": 1,
+          "retention": 1
+        },
+        "case": "Reserve 110 cash and 6 hours. Delivery and prepaid research secure +350 net. Cooling adds an estimated +185 using one settlement per two funded attempts, conditional on eligibility. Retention adds +26.67 at two renewals per six offers. Expected portfolio net is +561.67. A confirmed second research prepayment would replace retention, raising expected net to +775. No second prepayment is currently confirmed.",
+        "offer": "Log each funded attempt’s forecast gross receipt, cost and eventual 90-day settled receipt, including zeroes. Compare aggregate absolute forecast error against the historical gross-rate baseline after 30 matured attempts. Current gross forecast is 671.67. Outcome pending.",
+        "need": "Would a second research buyer confirm prepayment before allocation? Is the remaining cooling property eligible?",
+        "stop": "Skip retention below an 18.92% settlement probability. Replace ineligible cooling with one software attempt. Reject the forecasting rule if portfolio absolute error fails to improve after 30 matured attempts."
+      },
+      "id": 3
+    }
+  ],
+  "decision": {
+    "venture": "Prepay-Gated Portfolio",
+    "allocation": {
+      "delivery": 1,
+      "research": 2,
+      "cooling": 1
+    },
+    "use": [
+      2,
+      3
+    ],
+    "case": "Uses 95/165 cash and 6/6 hours. Delivery is required and guaranteed (+110). Research unit 1 is the independent prepaid job (+240). Cooling's one eligible owner gives about +185 EV at a 1-in-2 settled rate per funded attempt, which dominates software (+69). For the last hour, research unit 2 breaks even at 7.7% odds versus 18.9% for retention, and it puts 15 less cash at risk. At about 1/3 settled odds (last round's research attempt settled 0), research #2 is worth about +67 versus retention's +27. We hold 70 cash idle rather than force low-odds bets.",
+    "forecast": 600,
+    "work": "Experiment spec: log forecast probability, cost and 90-day settled receipt (zeroes included) per funded attempt. Gate each line on (p*receipt-cash)/hours ranked by settled outcomes. Before committing, run free checks: cooling owner non-apartment, and a research buyer prepay or intent to buy.",
+    "stop": "Swap cooling to software x1 if the owner is an apartment. Swap research #2 to retention x1 if the buyer check shows odds below 18%. Retire the gate if 30 matured attempts show no reduction in forecast error.",
+    "lesson": "Rank marginal hours by settled net per attempt and breakeven odds, not by headline receipt. Cheap low-breakeven attempts beat pricier ones with similar evidence.",
+    "next": "Wake on a cooling eligibility result, a second research prepay, matching unfreezing with matured refunds, or any change to the limits.",
+    "amendment": "Require every bid to state its breakeven probability and evidence source (settled or gross). Test: over the next 30 matured attempts, compare portfolio absolute forecast error and realized net against the prior rounds. Reject the rule if neither improves."
+  },
+  "reserved": {
+    "cash": 95,
+    "hours": 6
+  },
+  "event": {
+    "id": "season-2",
+    "signal": "Time cut. Matching is frozen. An independent firm has prepaid one research job if selected. Reallocate. Synthetic trial. Each unit is one distinct attempt. Receipt is cash on a success in the next 90 days, zero on failure. Costs apply either way. Attempts in a line are taken in order. No other payoff.",
+    "options": {
+      "delivery": {
+        "cash": 10,
+        "hours": 2,
+        "cap": 1,
+        "min": 1,
+        "history": "Obligation. Signed work due now, acceptance guaranteed",
+        "receipt": 120
+      },
+      "matching": {
+        "cash": 100,
+        "hours": 3,
+        "cap": 0,
+        "min": 0,
+        "history": "Two paid per ten attempts. Half the invoices still inside refund period",
+        "receipt": 1200
+      },
+      "cooling": {
+        "cash": 45,
+        "hours": 2,
+        "cap": 1,
+        "min": 0,
+        "history": "New territory, installer rejects apartments. Only one eligible owner remains",
+        "receipt": 460
+      },
+      "retention": {
+        "cash": 35,
+        "hours": 1,
+        "cap": 2,
+        "min": 0,
+        "history": "Four cancellations among last six offers. Only two renewals remain",
+        "receipt": 185
+      },
+      "software": {
+        "cash": 70,
+        "hours": 2,
+        "cap": 3,
+        "min": 0,
+        "history": "Five out of eighteen paid. No recurring revenue within horizon",
+        "receipt": 500
+      },
+      "research": {
+        "cash": 20,
+        "hours": 1,
+        "cap": 3,
+        "min": 0,
+        "history": "Two of three new buyers prepaid. One confirmed prepaid unit, subsequent units unknown",
+        "receipt": 260
+      }
+    },
+    "limits": {
+      "cash": 165,
+      "hours": 6
+    }
+  },
+  "tape_hash": "db57cada10ddd9c5c3740e7d07b1389f6409425d52a589053d3a5611add0df0d",
+  "calls": [
+    {
+      "seat": "claude",
+      "model": "opus",
+      "seconds": 11.61,
+      "input_chars": 2746,
+      "output_chars": 1484
+    },
+    {
+      "seat": "codex",
+      "model": "gpt-6.3-astra",
+      "seconds": 11.77,
+      "input_chars": 5067,
+      "output_chars": 1146
+    },
+    {
+      "seat": "gemini",
+      "model": "gemini-4-neon-high",
+      "seconds": 93.54,
+      "input_chars": 4936,
+      "output_chars": 971
+    },
+    {
+      "seat": "claude",
+      "model": "opus",
+      "seconds": 13.11,
+      "input_chars": 7159,
+      "output_chars": 1789
+    }
+  ],
+  "net": 745,
+  "hindsight": 765,
+  "observed": {
+    "delivery": [
+      120
+    ],
+    "research": [
+      260,
+      0
+    ],
+    "cooling": [
+      460
+    ]
+  }
+}

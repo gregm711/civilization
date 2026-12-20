@@ -1,0 +1,181 @@
+{
+  "arm": "civilization",
+  "chair": "claude",
+  "board": [
+    {
+      "seat": "claude",
+      "bid": {
+        "venture": "Prepaid-first ladder",
+        "allocation": {
+          "delivery": 1,
+          "research": 2,
+          "cooling": 1
+        },
+        "case": "Uses 95 cash and 6 hours. Delivery is required and nets a guaranteed +110. Research unit 1 is prepaid, so it nets a near-certain +240. Cooling's last eligible owner nets about +185 at an estimated 50% success rate, roughly 92 per hour, which beats software at 35 per hour and retention at 27 per hour. Research unit 2 nets +153 at 2/3 success but only +45 at 25%, so it is the marginal hour. Retention's one-in-three renewal rate barely covers its cost, and only two renewals remain. Software needs 2 hours for about +69. Matching is frozen. Expected net is about +590, with a floor of -15 if everything uncertain fails.",
+        "offer": "Discount sequential attempts by remaining eligible pool and exclusivity. Price unit 1 at confirmed prepaid value and later units at the posterior success rate. Rank by expected net per hour, and fund only units with a positive expected net.",
+        "need": "Does the remaining cooling owner live in an apartment, or are they otherwise ineligible for the installer?",
+        "stop": "Drop research unit 2 if the independent firm's prepaid job is the only demand signal. Swap it for retention if success odds fall below 25%."
+      },
+      "id": 1
+    },
+    {
+      "seat": "gemini",
+      "bid": {
+        "venture": "Secured Margin Mix",
+        "allocation": {
+          "delivery": 1,
+          "research": 2,
+          "cooling": 1
+        },
+        "case": "Uses 6/6 hours and $95/$165 cash. Mandatory delivery (+$110) and prepaid research unit 1 (+$240) lock in $350 guaranteed net in 3 hours. Remaining 3 hours buy top expected net/hour: research unit 2 ($110/hr at 50% pooled 2/4 rate) and the lone eligible cooling lead ($185 expected net, $92.50/hr at 50% prior), beating retention ($27/hr at 2/6) and software ($34/hr at 5/18) while limiting unverified research concentration.",
+        "offer": "Order-indexed marginal-net allocator: fund minimums, price each sequential unit separately (confirmed vs. pooled smoothed rate), and fill bottleneck hours by descending expected net/hour.",
+        "need": "Is new-territory cooling conversion under 40% while research unit 3 exceeds 50%? If so, swap cooling for research unit 3 plus retention unit 1.",
+        "stop": "Stop unconfirmed research or cooling bets if realized net falls below $50/hour across 5 unconfirmed attempts or forecasts miss raw historical MAE over 10 rounds."
+      },
+      "id": 2
+    },
+    {
+      "seat": "codex",
+      "bid": {
+        "venture": "Prepaid research first",
+        "allocation": {
+          "delivery": 1,
+          "research": 3,
+          "retention": 1
+        },
+        "case": "Reserve 105 cash and all six hours. Delivery protects the signed promise. Delivery and prepaid research secure 350 net. Using historical success rates for the remaining attempts gives approximately 683 total expected net. Research has the strongest observed hourly return, though its sample is small. Cooling would displace one speculative research attempt and retention, requiring a success probability above 49% to justify the switch. Eligibility alone provides insufficient evidence.",
+        "offer": "Fund obligations and confirmed receipts first. Enumerate feasible remaining allocations, price each attempt separately using settled outcomes, and calculate the success probability each challenger needs to beat the selected bundle. Track forecast errors over ten rounds.",
+        "need": "Has the sole eligible cooling owner accepted a quote or otherwise demonstrated a closing probability above 49%?",
+        "stop": "Switch to cooling if credible evidence clears that threshold. Stop expanding speculative research if its estimated conversion falls below 18%, where retention becomes more profitable per hour."
+      },
+      "id": 3
+    }
+  ],
+  "decision": {
+    "venture": "Prepaid-first ladder with one cooling test",
+    "allocation": {
+      "delivery": 1,
+      "research": 2,
+      "cooling": 1
+    },
+    "use": [
+      1,
+      2,
+      3
+    ],
+    "case": "Uses $95 of $165 and all 6 hours. Delivery is required and nets a certain +110. Prepaid research unit 1 nets a near-certain +240. Research unit 2 has a pooled rate of 2/4, giving +110 at about $110 per hour. Cooling's last eligible owner has a 1/2 prior, giving +185 at about $92 per hour. The cheapest alternative to cooling is research unit 3 plus retention, worth about 110+27=137 for the same 2 hours. Cooling beats it only if it closes at 40% or better. Software (about $34 per hour) and frozen matching are excluded. Cash is not the binding limit; hours are.",
+    "forecast": 620,
+    "work": "Breakeven table for the next team. Cooling must close at 40% or better against research unit 3 plus retention. Research unit 2 must convert at 21% or better against retention. Retention must exceed 19% just to cover its cost. Price each unit separately, discount by the remaining eligible pool, and count only settled receipts.",
+    "stop": "Cancel cooling before spending if the owner lives in an apartment or declines a quote, and move those hours to research unit 3 plus retention. Halt unconfirmed research if conversion falls below 21% after 4 settled attempts.",
+    "lesson": "Lock obligations and prepaid receipts first, then rank uncertain attempts by expected net per hour on the binding limit, applying pool-exhaustion discounts.",
+    "next": "Wake on cooling eligibility being confirmed, a second research prepayment, matching unfreezing with refund periods settled, or any change to the hour limit.",
+    "amendment": "Every bid must state the breakeven probability for its marginal unit against the best excluded alternative. Test over 10 rounds by comparing net per hour with breakeven-gated bids against without. Reject the rule if it shows no gain or does not lower forecast MAE."
+  },
+  "reserved": {
+    "cash": 95,
+    "hours": 6
+  },
+  "event": {
+    "id": "season-2",
+    "signal": "Time cut. Matching is frozen. An independent firm has prepaid one research job if selected. Reallocate. Synthetic trial. Each unit is one distinct attempt. Receipt is cash on a success in the next 90 days, zero on failure. Costs apply either way. Attempts in a line are taken in order. No other payoff.",
+    "options": {
+      "delivery": {
+        "cash": 10,
+        "hours": 2,
+        "cap": 1,
+        "min": 1,
+        "history": "Obligation. Signed work due now, acceptance guaranteed",
+        "receipt": 120
+      },
+      "matching": {
+        "cash": 100,
+        "hours": 3,
+        "cap": 0,
+        "min": 0,
+        "history": "Two paid per ten attempts. Half the invoices still inside refund period",
+        "receipt": 1200
+      },
+      "cooling": {
+        "cash": 45,
+        "hours": 2,
+        "cap": 1,
+        "min": 0,
+        "history": "New territory, installer rejects apartments. Only one eligible owner remains",
+        "receipt": 460
+      },
+      "retention": {
+        "cash": 35,
+        "hours": 1,
+        "cap": 2,
+        "min": 0,
+        "history": "Four cancellations among last six offers. Only two renewals remain",
+        "receipt": 185
+      },
+      "software": {
+        "cash": 70,
+        "hours": 2,
+        "cap": 3,
+        "min": 0,
+        "history": "Five out of eighteen paid. No recurring revenue within horizon",
+        "receipt": 500
+      },
+      "research": {
+        "cash": 20,
+        "hours": 1,
+        "cap": 3,
+        "min": 0,
+        "history": "Two of three new buyers prepaid. One confirmed prepaid unit, subsequent units unknown",
+        "receipt": 260
+      }
+    },
+    "limits": {
+      "cash": 165,
+      "hours": 6
+    }
+  },
+  "tape_hash": "db57cada10ddd9c5c3740e7d07b1389f6409425d52a589053d3a5611add0df0d",
+  "calls": [
+    {
+      "seat": "claude",
+      "model": "opus",
+      "seconds": 11.69,
+      "input_chars": 3087,
+      "output_chars": 1246
+    },
+    {
+      "seat": "codex",
+      "model": "gpt-6.3-astra",
+      "seconds": 13.91,
+      "input_chars": 3087,
+      "output_chars": 1191
+    },
+    {
+      "seat": "gemini",
+      "model": "gemini-4-neon-high",
+      "seconds": 111.89,
+      "input_chars": 3087,
+      "output_chars": 1042
+    },
+    {
+      "seat": "claude",
+      "model": "opus",
+      "seconds": 14.2,
+      "input_chars": 7057,
+      "output_chars": 1897
+    }
+  ],
+  "net": 745,
+  "hindsight": 765,
+  "observed": {
+    "delivery": [
+      120
+    ],
+    "research": [
+      260,
+      0
+    ],
+    "cooling": [
+      460
+    ]
+  }
+}

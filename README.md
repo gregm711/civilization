@@ -1,0 +1,69 @@
+# Civilization
+
+A private, local experiment in organizing three frontier models around one owner's objectives. The owner sets the mandate and the limits. Codex, Claude and Gemini can originate work, compete for scarce resources, borrow methods, challenge assumptions and propose changes to the rules. A local ledger preserves the decisions when the models change.
+
+**Paper mode.** The runtime allocates hypothetical capacity. It has no business execution connectors. It can spend subscription quota, generate proposals and record outcomes supplied by the operator. It cannot establish demand or verify collections by itself.
+
+## See the result in one minute
+
+On a Mac, double-click **Open.command**. Or open [proof/index.html](proof/index.html) locally. The self-contained decision room works offline. Select **Venture workshop** to see the third, self-initiated round, then **Replay** to see where the proposed method broke.
+
+With Python 3.10+ and the standard library, run these from the project root. No login is needed.
+
+```sh
+python3 -m unittest -q
+python3 -m civ demo
+open .state/demo.html
+```
+
+The demo checks the recorded allocations, call mix, outcomes, receipts and workshop inheritance, then builds a new snapshot. It makes no model calls. The evidence and weaknesses of the comparison are in [Results](RESULTS.md).
+
+## Start a new local civilization
+
+Use a dedicated macOS user with only the necessary CLI logins. Check that the installed versions of `codex`, `claude` and `agy` support the arguments in [models.py](civ/models.py). The tested model selectors are `gpt-6.3-astra`, `opus` and `gemini-4-neon-high`. The second is a moving alias. Login checks depend on the CLI output format. Check account limits, billing settings and permitted automation before turning on repeated runs.
+
+```sh
+python3 -m civ doctor
+python3 -m civ policy examples/mandate.json
+python3 -m civ queue examples/discovery.json
+python3 -m civ once --subscriptions
+python3 -m civ queue examples/shock.json
+python3 -m civ once --subscriptions
+python3 -m civ pulse --subscriptions
+python3 -m civ report
+open .state/report.html
+```
+
+This sequence uses up to twelve CLI calls in a fresh ledger. Generated content will vary. Login checks and the offline demo are separate. Live calls require the explicit subscription flag. The adapter passes a small allowlist of environment variables, checks each login, runs in temporary directories and has no API-key fallback. Existing CLI config, connected tools, provider routing, usage limits and overage settings are outside its control. A local call count cannot guarantee a billing ceiling. The CLI modes are not a security boundary. Gemini receives the prompt as an argument, which can be visible to local processes.
+
+Use only curated, non-sensitive facts. Never paste raw messages or private client data. Each ledger is a shared context across all three providers. Use separate ledgers for unrelated information boundaries. Keep reports, real inputs and databases under the ignored `.state/` directory. Back up the SQLite database privately while the worker is stopped.
+
+## How it operates
+
+1. **Constitution** — Edit a local copy of [the mandate](examples/mandate.json) and load it with `policy`. It sets the business objective, organization, maximum outstanding paper dollars and hours, daily call attempts and the per-seat ceiling. A new policy version revokes unfinished decisions. It leaves existing commitments recorded.
+2. **Initiative** — Queue a signal like [this example](examples/discovery.json) with a unique ID. Options can be broad, including research on any venture. Each has unit cash, hours, capacity and an optional minimum commitment. Use whole dollars and hours. Timed signals accept `--due` in UTC epoch seconds. An idle pulse can originate its own work using the mandate and accumulated evidence.
+3. **Competition** — Under the civilization policy all three seats submit independent bids before seeing one another's answers. Each publishes an offer, an unresolved need and a falsifier. A rotating steward combines or rejects bids, cites useful contributions, delivers an artifact and forecasts the outcome. Alternative policies are `solo` and `directed`.
+4. **Cooperation** — The next round inherits a compact history of six recent decisions, including outcomes and forecast errors when available. Keyword search brings back up to three relevant older contributions. Even a losing bid can be reused. Try `python3 -m civ find invoice`.
+5. **Accountability** — Python checks the chosen allocation against available funds, time, capacities and obligations. The ledger rejects duplicate event IDs with different inputs and duplicate receipt references. The operator reports gross collections, all applicable costs and a short evidence note. Forecasts never increase cash. A release frees the reservation with no claim of success.
+6. **Evolution** — Each steward proposes a process change and a way to reject it. With the target still queued, `python3 -m civ trial workshop-01 workshop-02` attaches the first proposal to the second decision only. This tests an instruction. Agents cannot rewrite policy via a proposal. To compare it fairly, use a separate control ledger with the same starting facts.
+
+## Continuous operation
+
+```sh
+python3 -m civ watch --subscriptions --pulse-hours 8
+```
+
+This stays in the foreground while the machine is awake. It checks for work every ten seconds. Omit the pulse flag for queue-only operation. A pulse may run immediately on first idle, then at the selected interval without catching up missed intervals. It uses four calls even if the result is to wait. Written wake conditions are suggestions. The runtime only observes queued facts and its clock. It does not monitor email, payments or the market.
+
+The sample policy allows 12 attempts per UTC day and 6 per seat for one database, with $0 cash and 8 hours of outstanding paper capacity. A working lease lasts 15 minutes. Failed attempts consume quota. A failed or expired job requires explicit retry. A pause blocks new calls and invalidates unfinished decisions. Calls already sent can finish. Stop the foreground process with Ctrl-C. Resume clears the pause flag without starting a process.
+
+```sh
+python3 -m civ status
+python3 -m civ pause
+python3 -m civ resume
+python3 -m civ retry EVENT_ID
+python3 -m civ release EVENT_ID
+python3 -m civ settle EVENT_ID RECEIPT_REFERENCE 450 190 "Operator reconciled settlement and costs"
+```
+
+The last two commands illustrate alternatives. Replace the placeholders and amounts only with evidence. One final receipt per event is supported. Use `python3 -m civ --db .state/another.sqlite ...` for a separate experiment. Limits are per ledger. The arena comparison runs outside those limits and requires its own explicit opt-in. No daemon or service is installed by this repository.

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>Civilization · Decision room</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f1;color:#162d28;font:15px/1.56 system-ui}main{max-width:1140px;margin:auto;padding:0 5% 60px}header,nav,.flex{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+header{padding:26px 0;border-bottom:1px solid #cad4cb}header b{font:600 21px Georgia}header b:before{content:'✳';font:24px system-ui;color:#12735b;margin-right:9px}
+.label,small{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase;color:#47665d}
+h1,h2,h3,p{margin:0}h1{font:normal clamp(40px,6vw,68px)/1.08 Georgia;letter-spacing:-2px;margin:30px 0 12px}
+h2{font:normal 30px/1.16 Georgia;margin:10px 0 16px}h3{font-size:16px;line-height:1.3}p{margin:8px 0 14px;overflow-wrap:anywhere}#intro{max-width:760px;color:#45625a}
+nav{justify-content:flex-start;gap:5px;margin:22px 0}button,select{font:inherit;font-weight:550;border:1px solid #cad4cb;padding:8px 16px;background:white;color:#18352c;border-radius:24px;cursor:pointer;max-width:100%}
+button[aria-pressed=true]{color:white;background:#184b40}button:hover,select:hover{border-color:#147e61}
+.panel,article{background:#fff;padding:24px;border-radius:14px;border:1px solid #dce2db;min-width:0;overflow-wrap:anywhere}section{margin:18px 0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.big{font:normal 36px Georgia;margin-top:8px}.feature{background:#133d33;color:white;border-color:#133d33}.feature small,.feature .label{color:#b2dbcd}
+.track{display:flex;background:#eff1eb;border-radius:4px;overflow:hidden;height:20px}.bar{background:#1b7b63}.bar.second{background:#95c8b8}
+.chartrow{display:grid;grid-template-columns:120px 1fr 78px;align-items:center;gap:10px;margin:18px 0}.money{text-align:right;font-variant-numeric:tabular-nums}
+.key{display:inline-block;width:11px;height:11px;margin:0 5px 0 12px}.tag{display:inline-block;font-size:13px;font-weight:600;line-height:1.3;color:#174c3d;background:#d7efe4;padding:5px 9px;border-radius:6px;margin:4px 5px 6px 0}
+details{padding:12px 0;border-top:1px solid #d4dfd6}summary{cursor:pointer;font-weight:600}footer{margin-top:26px;border-top:1px solid #cbd6cb;padding-top:14px;color:#597168;font-size:13px}select{font-size:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}article,.panel{padding:17px}.chartrow{grid-template-columns:82px 1fr 60px;gap:6px;font-size:13px}nav button{padding:8px 11px;font-size:14px}.big{font-size:30px}h1{font-size:39px}}
+</style></head><body><main>
+<header><b>Civilization</b><span id="state" class="label"></span></header>
+<h1>Decision room</h1><p id="intro"></p><nav id="nav"></nav><div id="content"></div>
+<footer>Offline snapshot · No external actions · Amounts in USD · Reload after regenerating the report.</footer></main>
+<script>
+const data=/*SNAPSHOT*/;
+const $=id=>document.getElementById(id);
+function el(parent,tag,txt='',cls=''){const a=document.createElement(tag);a.className=cls;a.textContent=txt;parent.appendChild(a);return a}
+const usd=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2,minimumFractionDigits:0});
+const label=(p,t)=>el(p,'small',t);
+const card=(p,t,v)=>{let a=el(p,'article');label(a,t);el(a,'div',v,'big');return a};
+const names={solo:'Solo',directed:'Directed',civilization:'Civilization'};
+const runs=data.experiment||[],main=$('content');
+$('state').textContent=runs.length?'Controlled trial / synthetic data':data.paused?'Paused / paper mode':'Local ledger / paper mode';
+$('intro').textContent=runs.length?'Three ways to organize the same work. Each got four model calls per round and the same cash and time limits. All outcomes were simulated.':data.policy.goal;
+function decision(d,root){
+ const v=d.decision;
+ const row=el(root,'section','','grid');
+ card(row,'Reserved cash',usd(d.reserved.cash));card(row,'Reserved hours',d.reserved.hours);
+ card(row,'Forecast net',usd(v.forecast));
+ let a=el(root,'section','','panel feature');
+ label(a,names[d.arm]+' / steward '+d.chair); el(a,'h2',v.venture);
+ for(let [k,n] of Object.entries(v.allocation))if(n)el(a,'span',k+' × '+n,'tag');
+ el(a,'p',v.case);label(a,'Work product');el(a,'p',v.work);
+ const g=el(root,'section','','grid');
+ for(let b of d.board){
+   let f=el(g,'article');label(f,b.id+' / '+b.seat+(v.use.includes(b.id)?' · cited':''));
+   if(b.plan){el(f,'h2','Assignments');for(let x of Object.values(b.plan))el(f,'p',x);continue}
+   el(f,'h2',b.bid.venture);for(let [k,n] of Object.entries(b.bid.allocation||{}))if(n)el(f,'span',k+' × '+n,'tag');el(f,'p',b.bid.case);
+   for(let k of ['offer','need','stop','warning'])if(b.bid[k]){label(f,k);el(f,'p',b.bid[k])}
+ }
+ const l=el(root,'section','','panel');
+ for(let [k,t] of Object.entries({next:'Wake condition',stop:'Stop condition',lesson:'Shared lesson',amendment:'Proposed rule change'})){label(l,t);el(l,'p',v[k])}
+ const meta=el(l,'details');el(meta,'summary','Inputs and calls');el(meta,'p',d.event.signal);
+ for(let [name,opt] of Object.entries(d.event.options))el(meta,'p',name+' · '+JSON.stringify(opt));
+ for(let c of d.calls)el(meta,'p',c.model+' · '+c.seconds+'s · '+c.input_chars+' in / '+c.output_chars+' out (characters)');
+}
+function select(list,fn){if(!list.length){el(main,'p','No decisions recorded yet.');return}
+ let s=el(main,'select');s.setAttribute('aria-label','Select a decision');
+ list.forEach((d,i)=>el(s,'option',fn(d)).value=i);
+ let root=el(main,'div');s.onchange=()=>{root.replaceChildren();let d=list[s.value];if('net' in d)el(root,'p','Simulated net '+usd(d.net)+' · best possible with hindsight '+usd(d.hindsight));
+ if(d.event.process_trial)el(root,'p','One round trial from '+d.event.process_trial.source+' · '+d.event.process_trial.proposal);
+ if(d.inherited?.length)el(root,'p','Inherited from '+d.inherited.join(', '));
+ decision(d,root)};s.onchange()
+}
+function comparison(){
+ const a=el(main,'section','','panel');el(a,'h2','Simulated net collections');
+ const max=runs.filter(r=>r.arm==='solo').reduce((s,d)=>s+d.hindsight,0);
+ for(let arm in names){let line=el(a,'div','','chartrow');el(line,'b',names[arm]);let track=el(line,'div','','track');let total=0;
+ runs.filter(d=>d.arm===arm).forEach((d,i)=>{let bar=el(track,'div','',i?'bar second':'bar');bar.style.width=100*Math.max(0,d.net)/max+'%';bar.title=usd(d.net);total+=d.net});
+ el(line,'b',usd(total),'money')}
+ let key=el(a,'div','','flex');for(let [i,n] of ['Round 1','Round 2 · capacity cut'].entries()){let legend=el(key,'span');el(legend,'span','',i?'key bar second':'key bar');legend.append(n)}
+ el(a,'p','Full scale is the hindsight maximum of '+usd(max)+'. One fixed outcome sequence, with different token use and latency. This run tests coordination and adaptation. It cannot establish a superior organization.');
+ el(main,'h2','Inspect a decision');
+ select([...runs].reverse(),d=>d.event.id+' · '+names[d.arm]+' · '+usd(d.net))
+}
+function replay(){
+ const r=data.replay;
+ const panel=el(main,'section','','panel feature');
+ label(panel,'Workshop follow-up / synthetic stress test');
+ el(panel,'h2',r.stop.length?'Stop the proposed ranking rule':'Continue testing');
+ el(panel,'p','The agents proposed testing the two-visit rule against ten completed cases. We implemented their idea with synthetic records. Both methods see the same five eligible cases and select two before the program loads payment outcomes.');
+ for(const reason of r.stop)el(panel,'span',reason,'tag');
+ const g=el(main,'section','','grid');
+ for(let [title,d] of [['First eligible',r.fifo],['Rank by urgency + value',r.ranked]]){
+ const a=card(g,title,usd(d.commission_net_per_hour)+'/hr');
+ el(a,'p',d.selected.join(' and ')+' · '+d.hits+' of 2 settled · '+d.minutes+' minutes');
+ el(a,'p','With flat fees '+usd(d.flat_net_per_hour)+'/hr');
+ }
+ let a=card(g,'Missed settlements',r.missed.length);el(a,'p',r.missed.join(', '));el(a,'p','The proposed rule allows at most one miss.');
+ const notes=el(main,'section','','panel');
+ el(notes,'h2','Why stop if hourly earnings rose?');
+ el(notes,'p','One large payment can raise the rate while fewer customers complete work. Here the ranking also loses money relative to arrival order under a flat fee. This is a deliberately constructed failure case. It tells us the stop rule works and says nothing about actual buyers.');
+ el(notes,'p','Illustrative assumptions · 8% of matched settled value or $100 per matched settlement · $30 per hour handling cost · 5 additional minutes for scoring. Existing promises and emergencies are outside this discretionary queue.');
+}
+function ledger(){
+ const g=el(main,'section','','grid');
+ card(g,'Outstanding cash',usd(data.outstanding[0]));card(g,'Outstanding hours',data.outstanding[1]);card(g,'Reported net',data.receipts.length?usd(data.receipts.reduce((s,r)=>s+r.gross-r.cost,0)):'Unresolved');
+ const a=el(main,'section','','panel');el(a,'h2','Owner mandate');el(a,'p',data.policy.goal);
+ label(a,'Policy v'+data.version);el(a,'p',data.policy.daily_calls+' calls per UTC day · '+data.policy.daily_per_seat+' per seat · '+usd(data.policy.cash)+' and '+data.policy.hours+' hours outstanding');
+ for(let c of data.calls)el(a,'span',c.seat+' · '+c.attempts+' calls','tag');
+ el(a,'h2','Signals');for(let e of data.events)el(a,'p',e.id+' · '+e.status+' · '+e.attempt+' runs '+(e.error||''));
+ for(let r of data.receipts)el(a,'p',r.event+' · '+r.ref+' · '+usd(r.gross-r.cost)+' · '+r.note)
+}
+let tabs={};if(runs.length)tabs['Comparison']=comparison;
+tabs[runs.length?'Venture workshop':'Decisions']=()=>select([...data.decisions].reverse(),d=>d.event.id+' · '+d.decision.venture);
+if(data.replay)tabs['Replay']=replay;
+tabs['Ledger']=ledger;
+for(let [k,f] of Object.entries(tabs)){let b=el($('nav'),'button',k);b.onclick=()=>{for(let t of $('nav').children)t.setAttribute('aria-pressed',String(t===b));main.replaceChildren();f()}}
+$('nav').firstChild.click();
+</script></body></html>

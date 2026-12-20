@@ -1,0 +1,373 @@
+"""One local ledger. Locks cover state transitions, never inference."""
+
+import json
+import sqlite3
+import time
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+
+from .council import ARMS, costs, encode, validate
+from .models import SEATS
+from .commons import search
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS policy(version INTEGER PRIMARY KEY, spec TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY,body TEXT NOT NULL,due INTEGER NOT NULL,
+ status TEXT NOT NULL,lease TEXT,until_ts INTEGER,attempt INTEGER DEFAULT 0,error TEXT);
+CREATE TABLE IF NOT EXISTS usage(event TEXT,seat TEXT,stamp INTEGER,lease TEXT);
+CREATE TABLE IF NOT EXISTS decisions(seq INTEGER PRIMARY KEY,event TEXT UNIQUE,
+ stamp INTEGER,version INTEGER,payload TEXT,cash INTEGER,hours INTEGER);
+CREATE TABLE IF NOT EXISTS receipts(event TEXT PRIMARY KEY,ref TEXT UNIQUE,
+ gross INTEGER,cost INTEGER,note TEXT,stamp INTEGER);
+CREATE TABLE IF NOT EXISTS trials(target TEXT PRIMARY KEY,source TEXT NOT NULL,proposal TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS controls(name TEXT PRIMARY KEY,value INTEGER);
+"""
+
+
+def policy_ok(p):
+    if (
+        not isinstance(p, dict)
+        or not isinstance(p.get("goal"), str)
+        or not p["goal"].strip()
+        or len(p["goal"]) > 2000
+        or p.get("arm") not in ARMS
+    ):
+        raise ValueError("invalid goal or arm")
+    for k in ["cash", "hours", "daily_calls", "daily_per_seat"]:
+        if type(p.get(k)) is not int or not 0 <= p[k] <= 100000000:
+            raise ValueError(k)
+    if set(p) != set("goal arm cash hours daily_calls daily_per_seat".split()):
+        raise ValueError("unexpected policy keys")
+
+
+class Ledger:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with self.db() as c:
+            c.executescript(SCHEMA)
+
+    @contextmanager
+    def db(self):
+        c = sqlite3.connect(self.path, timeout=10)
+        c.row_factory = sqlite3.Row
+        try:
+            with c:
+                c.execute("BEGIN IMMEDIATE")
+                yield c
+        finally:
+            c.close()
+
+    def set_policy(self, p):
+        policy_ok(p)
+        with self.db() as c:
+            c.execute("INSERT INTO policy(spec) VALUES(?)", (encode(p),))
+
+    def pause(self, action):
+        with self.db() as c:
+            c.execute(
+                "INSERT OR REPLACE INTO controls VALUES('pause',?)", (int(action),)
+            )
+            if action:
+                c.execute(
+                    "UPDATE events SET status='failed',error='paused during run',lease=NULL WHERE status='working'"
+                )
+
+    def queue(self, event, due=0):
+        if (
+            not isinstance(event, dict)
+            or not isinstance(event.get("id"), str)
+            or set(event) != set("id signal options limits".split())
+            or event["id"].startswith("pulse_")
+        ):
+            raise ValueError(
+                "expected id, signal, options and limits with a non-reserved id"
+            )
+        validate(event)
+        with self.db() as c:
+            prior = c.execute(
+                "SELECT body FROM events WHERE id=?", (event["id"],)
+            ).fetchone()
+            if prior:
+                if prior[0] != encode(event):
+                    raise ValueError("event id collision")
+                return False
+            c.execute(
+                "INSERT INTO events(id,body,due,status) VALUES (?,?,?,'queued')",
+                (event["id"], encode(event), due),
+            )
+            return True
+
+    @staticmethod
+    def current(c):
+        row = c.execute("SELECT * FROM policy ORDER BY version DESC LIMIT 1").fetchone()
+        if not row:
+            raise ValueError("initialize a policy first")
+        return row[0], json.loads(row[1])
+
+    @staticmethod
+    def paused(c):
+        return bool(
+            c.execute(
+                "SELECT 1 FROM controls WHERE name='pause' AND value=1"
+            ).fetchone()
+        )
+
+    @staticmethod
+    def outstanding(c):
+        return c.execute("""SELECT coalesce(sum(cash),0),coalesce(sum(hours),0) FROM decisions
+        JOIN events ON events.id=decisions.event WHERE events.status='decided'""").fetchone()
+
+    @staticmethod
+    def history(c):
+        # Latest work plus resolved experiments, even if a newer untested venture exists.
+        rows = c.execute("""SELECT event,payload,gross,cost,note,status FROM decisions LEFT JOIN receipts USING(event) JOIN events ON events.id=decisions.event
+        ORDER BY max(decisions.stamp,coalesce(receipts.stamp,0)) DESC,seq DESC LIMIT 6""")
+        history = []
+        for r in rows:
+            record = json.loads(r["payload"])
+            d = record["decision"]
+            history.append(
+                dict(
+                    source=r["event"],
+                    status=r["status"],
+                    steward=record["chair"],
+                    venture=d["venture"][:180],
+                    lesson=d["lesson"][:400],
+                    proposal=d["amendment"][:300],
+                    forecast=d["forecast"],
+                    work=d["work"][:600],
+                    market=[
+                        dict(
+                            seat=b["seat"],
+                            offers=b["bid"]["offer"][:220],
+                            needs=b["bid"]["need"][:180],
+                        )
+                        for b in record["board"]
+                        if "bid" in b
+                    ],
+                    observed_net=r["gross"] - r["cost"]
+                    if r["gross"] is not None
+                    else None,
+                    forecast_error=d["forecast"] - (r["gross"] - r["cost"])
+                    if r["gross"] is not None
+                    else None,
+                    evidence=r["note"]
+                    or "no observed outcome, keep separate from collections",
+                )
+            )
+        return history
+
+    def trial(self, source, target):
+        """Apply one proposed process change to one queued decision, never to policy."""
+        with self.db() as c:
+            prior = c.execute(
+                "SELECT payload FROM decisions WHERE event=?", (source,)
+            ).fetchone()
+            if (
+                not prior
+                or not c.execute(
+                    "SELECT 1 FROM events WHERE id=? AND status='queued'", (target,)
+                ).fetchone()
+            ):
+                raise ValueError("expected a prior decision and queued target")
+            proposal = json.loads(prior[0])["decision"]["amendment"]
+            c.execute("INSERT INTO trials VALUES(?,?,?)", (target, source, proposal))
+
+    def claim(self, now):
+        with self.db() as c:
+            if self.paused(c):
+                return
+            version, p = self.current(c)
+            c.execute(
+                "UPDATE events SET status='failed',error='expired lease',lease=NULL WHERE status='working' AND until_ts<=?",
+                (now,),
+            )
+            if c.execute("SELECT 1 FROM events WHERE status='working'").fetchone():
+                return
+            row = c.execute(
+                "SELECT * FROM events WHERE status='queued' AND due<=? ORDER BY due,rowid LIMIT 1",
+                (now,),
+            ).fetchone()
+            if not row:
+                return
+            event = json.loads(row["body"])
+            available = self.outstanding(c)
+            for resource, used in zip(("cash", "hours"), available):
+                event["limits"][resource] = min(
+                    event["limits"][resource], max(0, p[resource] - used)
+                )
+            try:
+                validate(event)
+            except ValueError:
+                c.execute(
+                    "UPDATE events SET status='failed',error='obligation exceeds available resources' WHERE id=?",
+                    (row["id"],),
+                )
+                return
+            used = dict(
+                c.execute(
+                    "SELECT seat,count(*) FROM usage WHERE stamp>=? GROUP BY seat",
+                    (now - now % 86400,),
+                )
+            )
+            lead = c.execute("SELECT count(*) FROM decisions").fetchone()[0] % 3
+
+            def need(seat):
+                if p["arm"] == "solo":
+                    return 4 if SEATS[lead] == seat else 0
+                return 2 if SEATS[lead] == seat else 1
+
+            if sum(used.values()) + 4 > p["daily_calls"] or any(
+                used.get(s, 0) + need(s) > p["daily_per_seat"] for s in SEATS
+            ):
+                return
+            key = uuid.uuid4().hex
+            c.execute(
+                "UPDATE events SET status='working',lease=?,until_ts=?,attempt=attempt+1,error=NULL WHERE id=?",
+                (key, now + 900, row["id"]),
+            )
+            memory = self.history(c)
+            older = search(c, event["signal"], 3, {x["source"] for x in memory})
+            if older:
+                memory.append(dict(source="archive", relevant_offers=older))
+            trial = c.execute(
+                "SELECT source,proposal FROM trials WHERE target=?", (event["id"],)
+            ).fetchone()
+            if trial:
+                event["process_trial"] = dict(trial)
+            return dict(
+                key=key,
+                event=event,
+                version=version,
+                policy=p,
+                memory=memory,
+                lead=lead,
+            )
+
+    def check(self, c, job, now):
+        if (
+            self.paused(c)
+            or self.current(c)[0] != job["version"]
+            or not c.execute(
+                "SELECT 1 FROM events WHERE lease=? AND status='working' AND until_ts>?",
+                (job["key"], now),
+            ).fetchone()
+        ):
+            raise RuntimeError("lease or policy changed")
+
+    def charge(self, job, seat, now):
+        with self.db() as c:
+            self.check(c, job, now)
+            day = now - now % 86400
+            total, indiv = c.execute(
+                "SELECT count(*),coalesce(sum(seat=?),0) FROM usage WHERE stamp>=?",
+                (seat, day),
+            ).fetchone()
+            p = job["policy"]
+            if (
+                seat not in SEATS
+                or total >= p["daily_calls"]
+                or indiv >= p["daily_per_seat"]
+                or c.execute(
+                    "SELECT count(*) FROM usage WHERE lease=?", (job["key"],)
+                ).fetchone()[0]
+                >= 4
+            ):
+                raise RuntimeError("quota exhausted")
+            c.execute(
+                "INSERT INTO usage VALUES(?,?,?,?)",
+                (job["event"]["id"], seat, now, job["key"]),
+            )
+
+    def finish(self, job, record, now):
+        with self.db() as c:
+            self.check(c, job, now)
+            spend = costs(job["event"], record["decision"]["allocation"])
+            if spend != record["reserved"]:
+                raise ValueError("bad reservation")
+            record.update(
+                event=job["event"], inherited=[x["source"] for x in job["memory"]]
+            )
+            c.execute(
+                "INSERT INTO decisions(event,stamp,version,payload,cash,hours) VALUES(?,?,?,?,?,?)",
+                (
+                    job["event"]["id"],
+                    now,
+                    job["version"],
+                    encode(record),
+                    spend["cash"],
+                    spend["hours"],
+                ),
+            )
+            c.execute(
+                "UPDATE events SET status='decided',lease=NULL WHERE lease=?",
+                (job["key"],),
+            )
+
+    def fail(self, job, reason):
+        with self.db() as c:
+            c.execute(
+                "UPDATE events SET status='failed',lease=NULL,error=? WHERE lease=?",
+                (reason, job["key"]),
+            )
+
+    def retry(self, event):
+        with self.db() as c:
+            if not c.execute(
+                "UPDATE events SET status='queued',error=NULL WHERE status='failed' AND id=?",
+                (event,),
+            ).rowcount:
+                raise ValueError("expected failed event")
+
+    def resolve(self, event, ref, gross, cost, note):
+        ref = ref.strip()
+        if (
+            not ref
+            or len(ref) > 180
+            or not note.strip()
+            or len(note) > 600
+            or any(type(n) is not int or not 0 <= n <= 10**10 for n in (gross, cost))
+        ):
+            raise ValueError("invalid evidence")
+        with self.db() as c:
+            if not c.execute(
+                "SELECT 1 FROM decisions WHERE event=?", (event,)
+            ).fetchone():
+                raise ValueError("unknown decision")
+            c.execute(
+                "INSERT INTO receipts VALUES(?,?,?,?,?,?)",
+                (event, ref, gross, cost, note, int(time.time())),
+            )
+            c.execute("UPDATE events SET status='settled' WHERE id=?", (event,))
+
+    def release(self, event):
+        with self.db() as c:
+            if not c.execute(
+                "UPDATE events SET status='released' WHERE id=? AND status='decided'",
+                (event,),
+            ).rowcount:
+                raise ValueError("expected open paper reservation")
+
+    def snapshot(self):
+        with self.db() as c:
+            version, p = self.current(c)
+
+            def rows(sql):
+                return [dict(r) for r in c.execute(sql)]
+
+            return dict(
+                version=version,
+                policy=p,
+                paused=self.paused(c),
+                outstanding=list(self.outstanding(c)),
+                events=rows("SELECT id,status,due,attempt,error FROM events"),
+                calls=rows("SELECT seat,count(*) AS attempts FROM usage GROUP BY seat"),
+                decisions=[
+                    json.loads(x[0])
+                    for x in c.execute("SELECT payload FROM decisions ORDER BY seq")
+                ],
+                trials=rows("SELECT * FROM trials"),
+                receipts=rows("SELECT * FROM receipts"),
+            )

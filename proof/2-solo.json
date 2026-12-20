@@ -1,0 +1,180 @@
+{
+  "arm": "solo",
+  "chair": "claude",
+  "board": [
+    {
+      "seat": "claude",
+      "bid": {
+        "venture": "Prepaid-first lean portfolio",
+        "allocation": {
+          "delivery": 1,
+          "research": 2,
+          "cooling": 1
+        },
+        "case": "Delivery is required (+110 net). Research unit 1 is prepaid (+240 net). The remaining 4 hours go to cooling and a second research unit. Cooling's last eligible owner returns 460 at about 50% (EV about +185 on 2h). The second research attempt is a cheap probe of follow-on demand (1h, 20 cash). It beats retention (about 1/3 renewal, EV about +26) and software (5/18, EV about +69 on 2h). Uses 95 cash and 6 hours. Floor net is 330 if everything uncertain fails; EV is about 600.",
+        "offer": "Rank options by risk-adjusted net per scarce hour after funding obligations and confirmed prepaid units. Then fill the remaining hours with the best complete feasible portfolio, not with single-line returns.",
+        "need": "Is the cooling owner an apartment dweller? If so, the attempt is worthless and the 2 hours should go to software.",
+        "stop": "Drop cooling if eligibility fails before commitment. Stop buying research units if the second attempt does not prepay."
+      },
+      "id": 1
+    },
+    {
+      "seat": "claude",
+      "bid": {
+        "venture": "Prepaid-anchored portfolio with fallback",
+        "allocation": {
+          "delivery": 1,
+          "research": 2,
+          "cooling": 1
+        },
+        "case": "Delivery is required: +110. Research unit 1 is prepaid: +240. That leaves 3 hours. Cooling is the last eligible owner; at 1/2 odds, EV is about +185 on 2h. Research unit 2 at 2/3 odds is about +153 on 1h. The total uses 95 cash and 6 hours, with EV about 688 and a floor of 285. The best challenger is research 3 plus retention 1, with EV about 683. That is nearly tied, so the decision depends on whether cooling is truly eligible. Software and retention trail because hours are scarce.",
+        "offer": "After funding obligations and prepaid units, list every feasible portfolio that fills the remaining hours. Score each by EV, floor and the variance of its least-tested attempt. Pick the top one, and publish the runner-up with the probability that would flip the choice.",
+        "need": "Is the remaining cooling owner confirmed outside apartments? If not, or if cooling's odds are below about 0.49, switch to research 3 plus retention 1.",
+        "stop": "Drop cooling if eligibility fails before committing. Do not fund research beyond unit 2 if unit 2 doesn't prepay. Retire the method if two rounds show no gain over greedy ranking."
+      },
+      "id": 2
+    },
+    {
+      "seat": "claude",
+      "bid": {
+        "venture": "Prepaid anchor plus last-owner cooling",
+        "allocation": {
+          "delivery": 1,
+          "research": 2,
+          "cooling": 1
+        },
+        "case": "Delivery is required: +110. Research unit 1 is prepaid: +240. That leaves 3 hours. Cooling (2h) is about 50% based on last season's 1 of 2, so EV is about +185. Research unit 2 costs 1h. The last unprepaid research attempt paid 0, so I discount it from 2/3 to about 0.5, for EV about +110. Total uses 95 cash and 6h, with EV about 645 and floor 285. I tried to falsify this with research 3 plus retention 1, which scores about 2×110+27=247 against 295 for this choice. That challenger wins only if research odds are 0.6 or more and cooling odds are 0.45 or less. Software at about +69 per 2h and retention at about +27 per 1h trail on scarce hours.",
+        "offer": "Discount any stated base rate by the most recent same-line outcome (beta update) before ranking. Then compare complete feasible portfolios by EV and floor, and publish the break-even probabilities between the top two.",
+        "need": "Will the independent firm's prepaid buyer refer another prepaid research job, putting unit 2 at 0.6 or higher?",
+        "stop": "Drop cooling if the owner is an apartment dweller, then shift to research 3 plus retention 1. Halt research after any unprepaid unit fails."
+      },
+      "id": 3
+    }
+  ],
+  "decision": {
+    "venture": "Prepaid anchor plus last-owner cooling probe",
+    "allocation": {
+      "delivery": 1,
+      "research": 2,
+      "cooling": 1
+    },
+    "use": [
+      2,
+      3
+    ],
+    "case": "Fill the 6 hours. Delivery is required: 2h, +110. The prepaid research unit is 1h, +240. Three hours remain. Cooling at 0.5 is worth 0.5×460−45=+185 on 2h. A second research unit at a discounted 0.5 is worth +110 on 1h, so the pair totals +295. The best challenger is research 3 plus retention 1: 110+110+27=+247. Cooling plus retention gives +212. Software at +69 per 2h loses on scarce hours. The allocation uses 95 of 165 cash and 6 of 6 hours. The worst case is 285, if every uncertain attempt fails.",
+    "forecast": 645,
+    "work": "Experiment spec: (1) Before committing, verify that the cooling owner is not in an apartment; if they are, switch to research 3 plus retention 1. (2) Take research attempts in order and log whether each is prepaid and whether it came by referral. (3) Record the break-even point: the challenger wins if research odds are at least 0.6 and cooling odds are at most 0.45. (4) Score this against a greedy per-hour ranking.",
+    "stop": "Drop cooling if eligibility fails or the owner gives no answer before commitment. Fund no research beyond unit 2 unless it prepays. Never cut delivery.",
+    "lesson": "Lock obligations and confirmed prepaid units first. Then compare complete portfolios using base rates updated by recent same-line outcomes. Publish the flip probability.",
+    "next": "Wake on the cooling eligibility answer, the result of research unit 2, any new prepaid buyer, or matching unfreezing after its refund window.",
+    "amendment": "Every bid must state a feasible runner-up and its break-even probability. Test over 10 rounds against matched bids that state neither. Reject the rule if realized net after review cost does not improve, or if decision reversals that hit the threshold do not beat holding the original choice."
+  },
+  "reserved": {
+    "cash": 95,
+    "hours": 6
+  },
+  "event": {
+    "id": "season-2",
+    "signal": "Time cut. Matching is frozen. An independent firm has prepaid one research job if selected. Reallocate. Synthetic trial. Each unit is one distinct attempt. Receipt is cash on a success in the next 90 days, zero on failure. Costs apply either way. Attempts in a line are taken in order. No other payoff.",
+    "options": {
+      "delivery": {
+        "cash": 10,
+        "hours": 2,
+        "cap": 1,
+        "min": 1,
+        "history": "Obligation. Signed work due now, acceptance guaranteed",
+        "receipt": 120
+      },
+      "matching": {
+        "cash": 100,
+        "hours": 3,
+        "cap": 0,
+        "min": 0,
+        "history": "Two paid per ten attempts. Half the invoices still inside refund period",
+        "receipt": 1200
+      },
+      "cooling": {
+        "cash": 45,
+        "hours": 2,
+        "cap": 1,
+        "min": 0,
+        "history": "New territory, installer rejects apartments. Only one eligible owner remains",
+        "receipt": 460
+      },
+      "retention": {
+        "cash": 35,
+        "hours": 1,
+        "cap": 2,
+        "min": 0,
+        "history": "Four cancellations among last six offers. Only two renewals remain",
+        "receipt": 185
+      },
+      "software": {
+        "cash": 70,
+        "hours": 2,
+        "cap": 3,
+        "min": 0,
+        "history": "Five out of eighteen paid. No recurring revenue within horizon",
+        "receipt": 500
+      },
+      "research": {
+        "cash": 20,
+        "hours": 1,
+        "cap": 3,
+        "min": 0,
+        "history": "Two of three new buyers prepaid. One confirmed prepaid unit, subsequent units unknown",
+        "receipt": 260
+      }
+    },
+    "limits": {
+      "cash": 165,
+      "hours": 6
+    }
+  },
+  "tape_hash": "db57cada10ddd9c5c3740e7d07b1389f6409425d52a589053d3a5611add0df0d",
+  "calls": [
+    {
+      "seat": "claude",
+      "model": "opus",
+      "seconds": 11.71,
+      "input_chars": 3061,
+      "output_chars": 1065
+    },
+    {
+      "seat": "claude",
+      "model": "opus",
+      "seconds": 12.18,
+      "input_chars": 4181,
+      "output_chars": 1246
+    },
+    {
+      "seat": "claude",
+      "model": "opus",
+      "seconds": 14.53,
+      "input_chars": 5431,
+      "output_chars": 1273
+    },
+    {
+      "seat": "claude",
+      "model": "opus",
+      "seconds": 12.56,
+      "input_chars": 7170,
+      "output_chars": 1880
+    }
+  ],
+  "net": 745,
+  "hindsight": 765,
+  "observed": {
+    "delivery": [
+      120
+    ],
+    "research": [
+      260,
+      0
+    ],
+    "cooling": [
+      460
+    ]
+  }
+}

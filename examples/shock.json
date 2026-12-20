@@ -1,0 +1,10 @@
+{
+  "id": "workshop-02",
+  "signal": "Fictional studio, two days later. A new property manager wants a repeatable way to decide which installation cases deserve a site visit. There is no permission to share tenant data. The installer now limits visits to two per month. Build on or challenge the previous work. Supply an artifact usable by a second business today. State which request or method you picked up and how it changed your choice.",
+  "options": {
+    "explore": {"cash": 0, "hours": 1, "cap": 2},
+    "develop": {"cash": 0, "hours": 1, "cap": 2},
+    "audit": {"cash": 0, "hours": 1, "cap": 2}
+  },
+  "limits": {"cash": 0, "hours": 2}
+}

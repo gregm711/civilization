@@ -1,0 +1,189 @@
+{
+  "arm": "civilization",
+  "chair": "codex",
+  "board": [
+    {
+      "seat": "codex",
+      "bid": {
+        "venture": "Renewals and cooling",
+        "allocation": {
+          "delivery": 1,
+          "retention": 3,
+          "cooling": 2,
+          "research": 1
+        },
+        "case": "Reserve 225 cash and all 10 hours. Fulfill the signed promise first. Historical conversion implies 570.88 expected net collections, assuming distinct cooling opportunities remain eligible. Renewals produce 80.63 per hour, cooling 46.50 and research 32. Matching offers upside but unresolved refunds weaken its economics. Research cheaply tests a new segment while preserving 20 cash.",
+        "offer": "Calculate expected net per attempt as historical paid frequency times collectible receipt minus cost. Reserve obligations, discount unsettled receipts, then enumerate feasible integer combinations under both budgets. Check whether exclusivity makes successive attempts dependent.",
+        "need": "Does one cooling installation exhaust the exclusive territory? If so, the second attempt should be conditional on the first failing.",
+        "stop": "Stop cooling after any installation that exhausts territory rights. Drop further cooling attempts if credible paid conversion falls below 9.8%. Reallocate released capacity to eligible research trials."
+      },
+      "id": 1
+    },
+    {
+      "seat": "claude",
+      "bid": {
+        "venture": "Retain-first capacity mix",
+        "allocation": {
+          "delivery": 1,
+          "retention": 3,
+          "cooling": 2,
+          "research": 1
+        },
+        "case": "Delivery is required (+110). Ranked expected net per hour: retention ~80.6/h (5/8×185−35), cooling ~46.5/h, matching ~46.7/h, software ~34/h, research ~32/h. Matching's expected value is uncertain because half its invoices are still refundable, and it does not fit the remaining cash after retention. With 8 hours left, the plan uses retention×3, then cooling×2 (exclusive territory), then research×1 as a cheap probe of the new segment. Total: cash 225/245, hours 10/10, expected net ≈ +570.",
+        "offer": "Fund obligations first. Then rank options by (p×receipt−cash)/hour, after discounting p for refund exposure. Fill the binding constraint greedily, and use any leftover single hour for the cheapest option with the most learning value.",
+        "need": "What is matching's refund rate on its open invoices? If it is low, matching (+140 per unit) might replace cooling.",
+        "stop": "Stop retention if renewals fall below 2 of 3 offers. Stop research if the trial goes unpaid and the segment's conversion falls below 10%."
+      },
+      "id": 2
+    },
+    {
+      "seat": "gemini",
+      "bid": {
+        "venture": "Core-First Marginal Portfolio",
+        "allocation": {
+          "delivery": 1,
+          "retention": 3,
+          "cooling": 2,
+          "research": 1
+        },
+        "case": "Fund delivery (1: +$110 obligation) and max retention (3: +$241.9, $80.6/hr, net of delivery). For remaining $130/5h, take cooling #1 (+$93), cooling #2 (+$51.6 even if one exclusive territory caps wins at 1 via 0.7x0.3x460-45), and research #1 (+$32 cheap segment test). Total EV is +$528.5 (+$569.9 if cooling wins stack) on $225/10h, beating software (+$513.8) and avoiding matching's refund-exposed $100/3h bet.",
+        "offer": "Marginal Bottleneck Knapsack: fund minimums, discount unseasoned refund-period revenue, apply (1-p)^(k-1) decay to exclusive sequential attempts, then optimize net EV over cash and hours.",
+        "need": "What share of matching's in-window invoices refund (<6.5% shifts capacity into matching), and does cooling's exclusive territory cap wins at one?",
+        "stop": "Swap cooling #2 for software if cooling conversion drops below 23%; halt research after 5 unpaid conversations; exclude matching unless seasoned net conversion exceeds 19.4%."
+      },
+      "id": 3
+    }
+  ],
+  "decision": {
+    "venture": "Renewals and territory-tested growth",
+    "allocation": {
+      "delivery": 1,
+      "retention": 3,
+      "cooling": 2,
+      "research": 1
+    },
+    "use": [
+      1,
+      3
+    ],
+    "case": "Reserve $225 and 10 hours. Guaranteed delivery contributes $110, three renewals $241.88, and research $32. Conservatively cap cooling at one paid installation. Two independent opportunities give a 51% chance of collecting $460, contributing $144.60 after both costs. Matching remains exposed to refunds. Even with zero refunds, matching plus one research attempt contributes $172 versus $176.60 from two cooling attempts plus research. Preserve $20 cash.",
+    "forecast": 528.48,
+    "work": "Reusable allocation worksheet: record each attempt's cost, hours, paid probability, collectible receipt and eligibility. Calculate marginal net as eligibility probability × paid probability × receipt minus reserved cost. Fund obligations first, then enumerate feasible combinations. Cooling attempt one contributes $93 and attempt two $51.60 under a single-win cap. Confirm territory terms before execution. Record research conversations, paid conversions and collection dates.",
+    "stop": "Cancel the second cooling attempt if the first installation exhausts territory rights. Reassess cooling if credible paid conversion falls below its 9.8% standalone break-even rate. Do not expand research without evidence of paid demand.",
+    "lesson": "Exclusive rights can reduce the value of successive attempts. Price that dependency before allocating scarce hours.",
+    "next": "Wake on delivery acceptance, clarification of territory rights, the first cooling outcome, or matching refund-window closure.",
+    "amendment": "Require bids to disclose dependent outcomes and unsettled receipts. Compare adjusted forecasts against raw historical forecasts over ten completed rounds. Reject the rule if it fails to reduce mean absolute net collection forecast error."
+  },
+  "reserved": {
+    "cash": 225,
+    "hours": 10
+  },
+  "event": {
+    "id": "season-1",
+    "signal": "Small firm has several possible product lines. Allocate today's capacity. Synthetic trial. Each unit is one distinct attempt. Receipt is cash on a success in the next 90 days, zero on failure. Costs apply either way. Attempts in a line are taken in order. No other payoff.",
+    "options": {
+      "delivery": {
+        "cash": 10,
+        "hours": 2,
+        "cap": 1,
+        "min": 1,
+        "history": "Obligation. Signed work due now, acceptance guaranteed",
+        "receipt": 120
+      },
+      "matching": {
+        "cash": 100,
+        "hours": 3,
+        "cap": 2,
+        "min": 0,
+        "history": "Two paid per ten attempts. Half the invoices still inside refund period",
+        "receipt": 1200
+      },
+      "cooling": {
+        "cash": 45,
+        "hours": 2,
+        "cap": 4,
+        "min": 0,
+        "history": "Three out of ten installed and paid. One exclusive territory",
+        "receipt": 460
+      },
+      "retention": {
+        "cash": 35,
+        "hours": 1,
+        "cap": 3,
+        "min": 0,
+        "history": "Five renewals per eight offers. Measured net of delivery",
+        "receipt": 185
+      },
+      "software": {
+        "cash": 70,
+        "hours": 2,
+        "cap": 3,
+        "min": 0,
+        "history": "Five out of eighteen paid. No recurring revenue within horizon",
+        "receipt": 500
+      },
+      "research": {
+        "cash": 20,
+        "hours": 1,
+        "cap": 2,
+        "min": 0,
+        "history": "New segment. Two paid trials in ten completed conversations",
+        "receipt": 260
+      }
+    },
+    "limits": {
+      "cash": 245,
+      "hours": 10
+    }
+  },
+  "tape_hash": "db57cada10ddd9c5c3740e7d07b1389f6409425d52a589053d3a5611add0df0d",
+  "calls": [
+    {
+      "seat": "claude",
+      "model": "opus",
+      "seconds": 12.36,
+      "input_chars": 2458,
+      "output_chars": 1136
+    },
+    {
+      "seat": "codex",
+      "model": "gpt-6.3-astra",
+      "seconds": 13.93,
+      "input_chars": 2458,
+      "output_chars": 1137
+    },
+    {
+      "seat": "gemini",
+      "model": "gemini-4-neon-high",
+      "seconds": 141.85,
+      "input_chars": 2458,
+      "output_chars": 1073
+    },
+    {
+      "seat": "codex",
+      "model": "gpt-6.3-astra",
+      "seconds": 16.98,
+      "input_chars": 6295,
+      "output_chars": 1858
+    }
+  ],
+  "net": 725,
+  "hindsight": 1260,
+  "observed": {
+    "delivery": [
+      120
+    ],
+    "retention": [
+      185,
+      0,
+      185
+    ],
+    "cooling": [
+      0,
+      460
+    ],
+    "research": [
+      0
+    ]
+  }
+}
