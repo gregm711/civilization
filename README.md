@@ -4,6 +4,10 @@ A private, local experiment in organizing three frontier models around one owner
 
 **Paper mode.** The runtime allocates hypothetical capacity. It has read-only resource collectors. It can spend subscription quota, generate proposals and record outcomes supplied by the operator. It cannot establish demand or verify collections by itself.
 
+## Open market
+
+[Enable the exchange](MARKET.md) to run with an empty portfolio or a mix of existing and agent-founded ventures. Three independent bids compete for a work slot. Enterprises publish offers and needs, collaborate across rounds and request investments. The Market tab separates reported results from proposed expansion. Private data stays in the owner ledger.
+
 ## Control the schedule and protect personal capacity
 
 [Choose an owner budget](CADENCE.md) to cap daily and weekly attempts, protect each subscription window and enable adaptive work. The Cadence tab shows where calls went and why the scheduler is waiting. With a budget configured, use `python3 -m civ watch --subscriptions --adaptive` for the minute-by-minute foreground watcher. The owner limits also apply to manual decisions on the same ledger.

@@ -28,7 +28,7 @@ function el(parent,tag,txt='',cls=''){const a=document.createElement(tag);a.clas
 const usd=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2,minimumFractionDigits:0});
 const label=(p,t)=>el(p,'small',t);
 const card=(p,t,v)=>{let a=el(p,'article');label(a,t);el(a,'div',v,'big');return a};
-const names={solo:'Solo',directed:'Directed',civilization:'Civilization'};
+const names={market:'Open market',solo:'Solo',directed:'Directed',civilization:'Civilization'};
 const runs=data.experiment||[],main=$('content');
 $('state').textContent=runs.length?'Controlled trial / synthetic data':data.paused?'Paused / paper mode':'Local ledger / paper mode';
 $('intro').textContent=runs.length?'Three ways to organize the same work. Each got four model calls per round and the same cash and time limits. All outcomes were simulated.':data.policy.goal;
@@ -274,7 +274,42 @@ function cadence(){
  el(tips,'p','On the Mac, open Budget.command in the Life civilization folder. Pause.command stops new calls. Resume.command keeps the existing limits. This dashboard is a snapshot.');
 }
 
+function exchange(){
+ const m=data.exchange,p=m.requests.filter(r=>r.state==='pending'),rounds=data.decisions.filter(d=>d.arm==='market');
+ const intro=el(main,'section','','panel feature');label(intro,'Open market · paper only');
+ el(intro,'h2',rounds.length?rounds.at(-1).decision.venture:'Open for new ventures');
+ el(intro,'p',rounds.length?rounds.at(-1).decision.work:'One bidder starts without the portfolio history. The other bidders can found a business, continue one or combine capabilities. No listed business is guaranteed an award.');
+ const g=el(main,'section','','grid');
+ card(g,'Enterprises in play',m.firms.filter(f=>['active','listed'].includes(f.status)).length);
+ card(g,'Owner reviews',p.length);
+ const settled=m.firms.filter(f=>f.settled);card(g,'Reported net · settled',settled.length?usd(settled.reduce((n,f)=>n+f.reported_net,0)):'Unknown');
+ const q=el(main,'section','','panel');el(q,'h2','Resource requests');
+ el(q,'p','Requests carry no spending authority. Review the no-purchase alternative, evidence and maximum downside.');
+ if(!p.length)label(q,'No pending requests');
+ for(const r of [...p,...m.requests.filter(r=>r.state!=='pending')]){
+  const t=r.terms,a=el(q,'details');a.open=r.state==='pending';
+  el(a,'summary',r.firm+' · '+r.state+' · '+t.quantity+' × '+t.category+' · '+usd(t.max_usd)+' total ceiling');
+  label(a,r.event);for(const k of ['term','basis','alternative','stop']){label(a,k);el(a,'p',t[k])}if(r.reason)el(a,'p',r.reason);
+ }
+ const supply=el(q,'details');el(supply,'summary','What can expand with owner approval?');
+ for(const [k,v] of Object.entries(m.supply)){label(supply,k);el(supply,'p',v)}
+ if(m.news.length){const n=el(main,'section','','panel');el(n,'h2','Market news');for(const r of m.news){label(n,r.firm+' · '+when(r.stamp));el(n,'p',r.body)}}
+ el(main,'h2','Enterprises and collaborators');
+ const grid=el(main,'section','','grid');
+ for(const f of m.firms){
+  const a=el(grid,'article');label(a,f.status+' · '+f.founder+' · '+f.id);el(a,'h2',f.name);
+  el(a,'p',f.awards+' awards from '+f.bids+' bids · '+f.contributions+' contributions');
+  label(a,'Offers');el(a,'p',f.offer);label(a,'Needs');el(a,'p',f.need);
+  if(f.next){label(a,'Next');el(a,'p',f.next)}
+  if(f.collaborators.length){label(a,'Collaborators');el(a,'p',f.collaborators.join(' · '))}
+  if(f.successor)el(a,'p','Merged into '+f.successor);
+  if(f.settled)el(a,'p',usd(f.reported_net)+' reported net · '+f.settled+' settled');
+ }
+ if(!m.firms.length)el(main,'p','The first round can start with no enterprises.');
+}
+
 let tabs={};
+if(data.exchange)tabs['Market']=exchange;
 if(data.cadence)tabs["Cadence"]=cadence;
 if(data.inventory)tabs['Resources']=resources;
 if(data.subscriptions)tabs['Subscriptions']=subscriptions;

@@ -10,7 +10,7 @@ from pathlib import Path
 from .council import ARMS, costs, encode, validate
 from .models import SEATS
 from .commons import search
-from . import inventory, evolution, fleet, cadence
+from . import inventory, evolution, fleet, cadence, market
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS policy(version INTEGER PRIMARY KEY, spec TEXT NOT NULL);
@@ -53,6 +53,7 @@ class Ledger:
                 + evolution.SCHEMA
                 + fleet.SCHEMA
                 + cadence.SCHEMA
+                + market.SCHEMA
             )
 
     @contextmanager
@@ -225,7 +226,22 @@ class Ledger:
             )
             lead = c.execute("SELECT count(*) FROM decisions").fetchone()[0] % 3
 
+            fleet.check_config(c, config)
+            snapshot = fleet.status(c, now)
+            exchange = (
+                market.enabled(c)
+                and p["arm"] == "civilization"
+                and cadence.kind(c, row["id"]) in ("explore", "signal", "urgent")
+            )
+            if exchange:
+                layout = market.seats(snapshot, used, p, lead)
+                if not layout:
+                    return
+                market.open_book(c, event, p, available, layout)
+
             def need(seat):
+                if exchange:
+                    return layout.count(seat)
                 if p["arm"] == "solo":
                     return 4 if SEATS[lead] == seat else 0
                 return 2 if SEATS[lead] == seat else 1
@@ -234,8 +250,6 @@ class Ledger:
                 used.get(s, 0) + need(s) > p["daily_per_seat"] for s in SEATS
             ):
                 return
-            fleet.check_config(c, config)
-            snapshot = fleet.status(c, now)
             routes = {}
             if snapshot:
                 routes = fleet.route(snapshot, {s: need(s) for s in SEATS})
@@ -318,6 +332,8 @@ class Ledger:
             record["resource_holds"] = inventory.reserve(
                 c, job, record["decision"]["allocation"], now
             )
+            if "exchange" in job["event"]:
+                market.commit(c, job["event"]["id"], record, now)
             record["next_revision"] = evolution.advance(
                 c, job["event"]["id"], record["decision"], now
             )
@@ -399,6 +415,7 @@ class Ledger:
                 policy=p,
                 paused=self.paused(c),
                 inventory=inventory.current(c, int(time.time())),
+                exchange=market.snapshot(c),
                 cadence=cadence.summary(c, int(time.time()), p),
                 subscriptions=fleet.status(c, int(time.time())),
                 evolution=evolution.state(c),

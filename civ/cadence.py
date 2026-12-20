@@ -115,7 +115,10 @@ def initiative(c, now):
         if answer.get("allocation"):
             break
         streak += 1
-    if len(rows) >= 2 and rows[0]["stamp"] > evidence:
+    from .market import enabled
+
+    # Only empty autonomous rounds can cool the entire exchange.
+    if not enabled(c) and len(rows) >= 2 and rows[0]["stamp"] > evidence:
         a, b = [json.loads(r["payload"])["decision"].get("next", "") for r in rows[:2]]
         common = blockers(a) & blockers(b)
         if a.strip() and (a == b or len(common) >= 2):

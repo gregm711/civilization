@@ -1,6 +1,6 @@
 """Local scheduler. A wake does not imply a model call."""
 
-from . import cadence
+from . import cadence, market
 from .commons import pulse
 from .worker import step
 import time
@@ -92,6 +92,24 @@ def tick(db, refresh, after, monitor=None, clock=lambda: int(time.time()), run=s
         with db.db() as c:
             cadence.remember(c, "monitor", now, result)
     review(db, now)
+    with db.db() as c:
+        if market.enabled(c) and not db.paused(c):
+            seq = c.execute("SELECT coalesce(max(seq),0) FROM market_news").fetchone()[
+                0
+            ]
+            _, seen = cadence.last(c, "market_news")
+        else:
+            seq, seen = 0, 0
+    if seq > (seen or 0):
+        cadence.notice(
+            db,
+            "market",
+            "New market evidence or owner review in the book. Evaluate the change against all feasible alternatives.",
+            now,
+        )
+        with db.db() as c:
+            if not db.paused(c):
+                cadence.remember(c, "market_news", now, seq)
     pulse(db, now, 86400)
     with db.db() as c:
         if db.paused(c):

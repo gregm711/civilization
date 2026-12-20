@@ -107,7 +107,7 @@ def validate(event):
                 {
                     k: v
                     for k, v in event.items()
-                    if k not in ("inventory", "subscriptions")
+                    if k not in ("inventory", "subscriptions", "exchange")
                 }
             ).encode()
         )

@@ -28,9 +28,20 @@ def step(store, brain=None, clock=lambda: int(time.time())):
                 fleet.verify_identity(store, selected[seat])
             store.charge(job, seat, clock())
 
-        record = deliberate(
-            job["event"], brain, p["arm"], job["memory"], job["lead"], charge, p["goal"]
-        )
+        if "exchange" in job["event"]:
+            from . import market
+
+            record = market.trade(job, brain, charge)
+        else:
+            record = deliberate(
+                job["event"],
+                brain,
+                p["arm"],
+                job["memory"],
+                job["lead"],
+                charge,
+                p["goal"],
+            )
         record["calls"] = getattr(brain, "calls", [])
         store.finish(job, record, clock())
         return record

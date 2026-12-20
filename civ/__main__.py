@@ -50,6 +50,19 @@ def main():
         "path", type=Path, nargs="?", default=Path(".state/report.html")
     )
     cmds.add_parser("inventory")
+    cmds.add_parser("market").add_argument(
+        "action", choices=("on", "off", "show"), nargs="?", default="show"
+    )
+    c = cmds.add_parser("market-news")
+    c.add_argument("firm")
+    c.add_argument("body")
+    c = cmds.add_parser("list-business")
+    for key in ("key", "name", "offer", "need"):
+        c.add_argument(key)
+    c = cmds.add_parser("review-request")
+    c.add_argument("event")
+    c.add_argument("state", choices=("declined", "investigate"))
+    c.add_argument("reason")
     from . import cadence
 
     limit = cmds.add_parser("budget")
@@ -76,7 +89,19 @@ def main():
         demo()
         return
     db = Ledger(a.db)
-    if a.cmd == "budget":
+    if a.cmd in ("market", "list-business", "review-request", "market-news"):
+        from . import market
+
+        if a.cmd == "market-news":
+            market.publish(db, a.firm, a.body)
+        elif a.cmd == "list-business":
+            market.list_business(db, a.key, a.name, a.offer, a.need)
+        elif a.cmd == "review-request":
+            market.review(db, a.event, a.state, a.reason)
+        elif a.action != "show":
+            market.control(db, a.action == "on")
+        print(json.dumps(db.snapshot()["exchange"], indent=2))
+    elif a.cmd == "budget":
         if a.mode == "custom":
             if None in (a.day, a.week, a.keep, a.share):
                 parser.error("set --day --week --keep --share, optionally --explore")

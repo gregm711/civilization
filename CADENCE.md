@@ -40,6 +40,8 @@ The foreground adaptive watcher checks once a minute. Idle checks require no mod
 
 Urgent evidence goes first, followed by owner requests, routine signals and exploration. Repeated queued signals from one source share a review. With a daily budget of at least two rounds the last round is reserved for urgent evidence or the owner. All lanes respect the same ceilings.
 
+In [market mode](MARKET.md), each automatic decision opens bidding across ventures. A repeated blocker in one business does not impose a market-wide cooldown. The exchange replaces the topic rotation below and preserves the empty-round backoff.
+
 At most one routine exploration starts per UTC day from 08:00 onward, only if two other rounds can still fit. There is no catch-up burst. Repeated wake conditions in recent decisions trigger a 48-hour hold based on textual overlap. Empty explorations back off for two, four and then seven days. New evidence can still run. Weekly and monthly reviews use an eligible exploration slot. Other discretionary work rotates between discovery, reusable capabilities and testing improvements to the process.
 
 The Cadence tab shows the latest check, reason for waiting, attempts by priority, remaining local capacity and provider readings. Open a freshly generated report to see changes. Judge the schedule by new evidence that changed a decision, repeated blockers, missed opportunities and how often it interfered with personal work. Lower the cap if it repeats itself. Increase it only when worthwhile work consistently waits for a local limit.

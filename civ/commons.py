@@ -1,7 +1,7 @@
 """Cross-event discovery. One ledger is one information-sharing boundary."""
 
 import json
-from . import cadence
+from . import cadence, market
 import re
 
 
@@ -91,7 +91,11 @@ def pulse(db, now, interval):
             },
             "limits": {"cash": 0, "hours": 0},
         }
-        if adaptive:
+        if market.enabled(c):
+            body["signal"] = (
+                "Open exchange. Any business may enter. Start or advance the best experiment, combine capabilities, or wait. Protect actual commitments. Treat earlier obstacles as local to their ventures. No new market facts or execution permissions."
+            )
+        elif adaptive:
             body["signal"] += (
                 " "
                 + cadence.focus(c, now)
