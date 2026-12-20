@@ -1,0 +1,5 @@
+[
+  {"alias":"codex1","provider":"codex"},
+  {"alias":"claude1","provider":"claude"},
+  {"alias":"agy1","provider":"gemini"}
+]

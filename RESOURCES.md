@@ -46,7 +46,7 @@ For a model round, use `once --subscriptions` with the same database flag. The s
 | Apollo | [Team credit balances and reset windows](https://docs.apollo.io/reference/view-credit-usage-stats) by pool, without enriching anyone |
 | HeyReach | Active campaign assignments, authentication and cooldown flags, configured invitations by sender |
 | Quo and FullEnrich | Phone-line count and credit balance. Desk-specific restrictions belong in the owner's overlay. |
-| Codex, Claude, Gemini | Codex account windows, Claude login and Gemini usage windows. Local call ceilings remain separate. |
+| Codex, Claude, Gemini | Window readings from enrolled profiles are shown separately under Subscriptions. See [usage and routing](SUBSCRIPTIONS.md). |
 | GitHub and Supabase | Core request window and project status counts |
 
 Instantly's daily ceiling uses a maximum flow from active capped mailboxes to the campaigns that reference them. Duplicate assignments cannot multiply capacity. It ignores delivery schedules, follow-ups, ramping, real demand, send health and permissions. Unmatched addresses contribute no verified capacity. A missing campaign cap or an unenumerated sender list makes the calculation unknown. Historical project attribution uses provider campaign analytics and local classification rules. Do not add inbox counts to campaign counts.

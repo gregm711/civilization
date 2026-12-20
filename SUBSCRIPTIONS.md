@@ -1,0 +1,62 @@
+# Multiple subscriptions
+
+Each database has a private sidecar configuration. For `life.sqlite` use `life.subscriptions.json` beside it. Keep both files outside Git. Start with [the single-account example](examples/profiles.json). A ledger without a profile file retains the original CLI defaults until enrolled. Once enrolled, deleting its configuration stops dispatch.
+
+## Monitor
+
+From the runtime repository, substitute the real path to your ledger.
+
+```sh
+DB=/path/to/life.sqlite
+python3 -m civ --db "$DB" subscriptions refresh
+python3 -m civ --db "$DB" subscriptions show
+python3 -m civ --db "$DB" report .state/current.html
+```
+
+Open the **Subscriptions** tab. Each profile shows an observation time, reset times when supplied, percentage remaining, margin to reserve, local attempts and restrictions. Readings expire after 15 minutes. Reset windows also expire when the recorded reset time arrives. A static HTML snapshot needs a refresh to display new data.
+
+The scheduler checks before work is due. It reuses recent observations for up to two minutes if there have been no attempts since that reading. The Life wrapper also requests a fresh reading after an attempted round. CLI checks can take a minute. Running `show` only reads SQLite. The separate arena experiment and login-only `doctor` use the original default CLI sessions, outside the subscription scheduler.
+
+| Provider | Usage source | Dispatch constraint |
+| --- | --- | --- |
+| Codex | Local app server account and rate-limit reads | Uses provider durations for primary and secondary windows, individual limit if present and service restrictions |
+| Claude Code | First-party subscription status and the local `/usage` command | Applies general and Opus windows to the current Opus selector. Other model windows remain visible. A meter result must report zero turns and zero cost |
+| AGY | Google OAuth login status and `agy usage --json` | Uses both Gemini weekly and five-hour buckets. The separate Claude and GPT group does not add credit to either native subscription |
+
+The meter targets the shipped model selectors. Revisit which windows apply if changing model families. Provider percentages include other work and can change between checks. Deltas compare the same window and reset instant. A change is measured in percentage points and can include replenishment or usage elsewhere. Provider quota provides no conversion to tokens, calls, cost or profit. Local attempts are precharged in SQLite and count even if a command fails. The local count excludes monitoring. Older calls without an account label stay unattributed.
+
+## Add independently authorized sessions
+
+Use a distinct alias per profile. Each additional profile needs its own signed-in CLI context. The example below shows two profiles per provider. Add more entries in the same array. Use only accounts and automation your provider and organization permit. Check that each session is on the intended subscription with the intended overage settings. Do not put passwords, tokens or email addresses in this file.
+
+```json
+[
+  {"alias":"codex1","provider":"codex"},
+  {"alias":"codex2","provider":"codex","directory":"~/.civilization/codex2","reserve":15},
+  {"alias":"claude1","provider":"claude"},
+  {"alias":"claude2","provider":"claude","directory":"~/.civilization/claude2","daily_calls":4},
+  {"alias":"agy1","provider":"gemini"},
+  {"alias":"agy2","provider":"gemini","directory":"~/.civilization/agy2"}
+]
+```
+
+| Directory controls | Corresponding login command after creating a private directory |
+| --- | --- |
+| Codex CLI home | `CODEX_HOME="$HOME/.civilization/codex2" codex login` |
+| Claude Code configuration | `CLAUDE_CONFIG_DIR="$HOME/.civilization/claude2" claude auth login` |
+| AGY user home | `HOME="$HOME/.civilization/agy2" env -u XDG_CONFIG_HOME agy login` |
+
+Use absolute paths or paths starting with `~/`. With no directory the existing default CLI context is used. Profile paths are machine-local. AGY uses an embedded server for alternate homes. An isolated directory alone does not guarantee an independent subscription or an isolated operating system user. The CLI may also use system credentials. Check the subscription report after refreshing and confirm that the second account registers independently. Never copy credential files.
+
+The first successful reading pins the provider identity to a private keyed digest in that ledger. Identity is checked again before each dispatch. An unexpected login change blocks the profile. Keep aliases stable. Use a fresh alias for a replacement subscription. Set `enabled` to false for retired profiles. An alias unexpectedly pointing to an already active account cannot add another pool.
+
+## Shared pools and allocation
+
+Set the same `pool` value on profiles sharing one quota within a provider. With different authorized accounts, a common organization or family quota may be invisible to the CLI. Operators must declare shared pools in that case. A pool defaults to its alias. The scheduler respects the lowest observed applicable headroom and strictest configured daily call cap across active members of each shared pool. Unknown login state or unverifiable output excludes the affected profile.
+
+* `reserve` is a percentage remaining threshold from 0 to 100. At or below this value the profile is held. The default is 0. A single model call may cross the threshold.
+* `daily_calls` in a profile is an optional additional UTC-day ceiling on the pool. The mandate's existing daily budget and per-provider limit still apply. Adding subscriptions never raises them.
+* A round selects one profile per required provider, preferring greater headroom above reserve, then fewer local calls. The full local attempt requirement must fit. It keeps the same profile through that round. The steward uses two attempts and the other providers one each, or the solo provider uses four.
+* When no complete assignment fits, work stays queued. A failed attempt after dispatch requires operator review and retry. No automatic retry on another login is made.
+
+The routing unit remains a provider seat. Additional subscriptions increase the set of eligible accounts. They do not change the number of participants or the four-call protocol. The ledger does not coordinate separate machines, separate databases or interactive use of those accounts. Use one ledger as the allocator for its profiles.

@@ -10,7 +10,7 @@ from pathlib import Path
 from .council import ARMS, costs, encode, validate
 from .models import SEATS
 from .commons import search
-from . import inventory, evolution
+from . import inventory, evolution, fleet
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS policy(version INTEGER PRIMARY KEY, spec TEXT NOT NULL);
@@ -47,7 +47,7 @@ class Ledger:
         self.path = Path(path)
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with self.db() as c:
-            c.executescript(SCHEMA + inventory.SCHEMA + evolution.SCHEMA)
+            c.executescript(SCHEMA + inventory.SCHEMA + evolution.SCHEMA + fleet.SCHEMA)
 
     @contextmanager
     def db(self):
@@ -177,6 +177,7 @@ class Ledger:
             c.execute("INSERT INTO trials VALUES(?,?,?)", (target, source, proposal))
 
     def claim(self, now):
+        config = fleet.profiles(self)
         with self.db() as c:
             if self.paused(c):
                 return
@@ -228,6 +229,14 @@ class Ledger:
                 used.get(s, 0) + need(s) > p["daily_per_seat"] for s in SEATS
             ):
                 return
+            fleet.check_config(c, config)
+            snapshot = fleet.status(c, now)
+            routes = {}
+            if snapshot:
+                routes = fleet.route(snapshot, {s: need(s) for s in SEATS})
+                if not routes:
+                    return
+                event["subscriptions"] = fleet.public(snapshot)
             key = uuid.uuid4().hex
             c.execute(
                 "UPDATE events SET status='working',lease=?,until_ts=?,attempt=attempt+1,error=NULL WHERE id=?",
@@ -244,6 +253,8 @@ class Ledger:
                 event["process_trial"] = dict(trial)
             return dict(
                 key=key,
+                routes=routes,
+                reading=snapshot["seq"] if snapshot else None,
                 event=event,
                 version=version,
                 policy=p,
@@ -284,6 +295,7 @@ class Ledger:
                 >= 4
             ):
                 raise RuntimeError("quota exhausted")
+            fleet.charge(c, job, seat, now)
             c.execute(
                 "INSERT INTO usage VALUES(?,?,?,?)",
                 (job["event"]["id"], seat, now, job["key"]),
@@ -302,7 +314,10 @@ class Ledger:
                 c, job["event"]["id"], record["decision"], now
             )
             record.update(
-                event=job["event"], inherited=[x["source"] for x in job["memory"]]
+                event=job["event"],
+                routes=job["routes"],
+                reading=job["reading"],
+                inherited=[x["source"] for x in job["memory"]],
             )
             c.execute(
                 "INSERT INTO decisions(event,stamp,version,payload,cash,hours) VALUES(?,?,?,?,?,?)",
@@ -376,6 +391,7 @@ class Ledger:
                 policy=p,
                 paused=self.paused(c),
                 inventory=inventory.current(c, int(time.time())),
+                subscriptions=fleet.status(c, int(time.time())),
                 evolution=evolution.state(c),
                 revisions=rows("SELECT * FROM revisions ORDER BY version"),
                 reservations=rows(

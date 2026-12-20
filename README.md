@@ -71,3 +71,7 @@ python3 -m civ settle EVENT_ID RECEIPT_REFERENCE 450 190 "Operator reconciled se
 ```
 
 The last two commands illustrate alternatives. Replace the placeholders and amounts only with evidence. One final receipt per event is supported. Use `python3 -m civ --db .state/another.sqlite ...` for a separate experiment. Limits are per ledger. The arena comparison runs outside those limits and requires its own explicit opt-in. No daemon or service is installed by this repository.
+
+## Subscription usage
+
+[Configure multiple subscriptions](SUBSCRIPTIONS.md) per provider. Read quota windows and resets, keep shared pools separate from independent accounts, and route each round within provider limits and the owner's local call ceilings.

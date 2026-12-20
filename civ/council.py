@@ -102,7 +102,15 @@ def validate(event):
             raise ValueError("invalid capacity")
     costs(event, {k: v.get("min", 0) for k, v in event["options"].items()})
     if (
-        len(encode({k: v for k, v in event.items() if k != "inventory"}).encode())
+        len(
+            encode(
+                {
+                    k: v
+                    for k, v in event.items()
+                    if k not in ("inventory", "subscriptions")
+                }
+            ).encode()
+        )
         > 24000
     ):
         raise ValueError("oversized signal")
@@ -135,6 +143,8 @@ def deliberate(
     final = FINAL
     if "inventory" in event:
         base += "Inventory observed means measured quantities. Only free means available to reserve on paper across all options. Each option consumes its resources per unit. Never infer permission, cash or idle capacity. Treat stale values as unknown. Protect existing owners.\n"
+    if "subscriptions" in event:
+        base += "Each profile has separate percentage windows. Only ready profiles are eligible. Shared pools count once. Provider usage includes other workloads. Never sum percentages or interpret them as calls.\n"
     if "method" in event:
         method = event["method"]
         base += "This round's method: " + METHODS[method["method"]] + "\n"

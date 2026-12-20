@@ -58,6 +58,7 @@ function select(list,fn){if(!list.length){el(main,'p','No decisions recorded yet
  let s=el(main,'select');s.setAttribute('aria-label','Select a decision');
  list.forEach((d,i)=>el(s,'option',fn(d)).value=i);
  let root=el(main,'div');s.onchange=()=>{root.replaceChildren();let d=list[s.value];if('net' in d)el(root,'p','Simulated net '+usd(d.net)+' · best possible with hindsight '+usd(d.hindsight));
+ if(d.reading)el(root,'p','Usage reading '+d.reading+' · '+Object.values(d.routes).join(' / '));
  if(d.event.method)el(root,'p','Method v'+d.event.method.version+' · '+d.event.method.method+(d.event.inventory?' · Inventory '+d.event.inventory.revision:''));
  if(d.event.process_trial)el(root,'p','One round trial from '+d.event.process_trial.source+' · '+d.event.process_trial.proposal);
  if(d.inherited?.length)el(root,'p','Inherited from '+d.inherited.join(', '));
@@ -188,8 +189,60 @@ function evolution(){
  }
 }
 
+function subscriptions(){
+ const snap=data.subscriptions, now=Date.now()/1000;
+ const pct=n=>Number(n.toFixed(2)).toLocaleString('en-US')+'%';
+ const names={codex:'Codex',claude:'Claude',gemini:'AGY · Gemini'};
+ const fresh=x=>x.stamp&&now>=x.stamp&&now<x.stamp+snap.ttl&&!x.windows.some(w=>w.applies&&w.reset&&w.reset<=now);
+ const title=el(main,'section','','panel feature');
+ label(title,'Provider readings · '+when(snap.stamp));
+ el(title,'h2','Subscription capacity');
+ el(title,'p','The lowest applicable window limits each subscription. Percentages include other work on the same account. Profiles in the same pool share one budget.');
+ const sameDay=Math.floor(now/86400)===Math.floor(snap.as_of/86400);
+ const used=snap.local_calls;
+ el(title,'p','Local attempts on '+new Date(snap.as_of*1000).toISOString().slice(0,10)+' UTC · '+used+' of '+data.policy.daily_calls+' · '+data.policy.daily_per_seat+' per provider'+(sameDay?'':' · refresh for today'));
+ if(sameDay && used+4>data.policy.daily_calls)el(title,'p','Local daily limit reached. New rounds wait for the UTC day to reset.');
+ const g=el(main,'section','','grid');
+ for(let [provider,name] of Object.entries(names)){
+   let rows=snap.profiles.filter(x=>x.provider===provider);
+   const unique=xs=>new Set(xs.map(x=>x.pool)).size;
+   const valid=rows.filter(x=>x.windows&&!['duplicate account','account or pool changed'].includes(x.issue));
+   const available=valid.filter(x=>fresh(x)&&!x.issue);
+   const best=available.slice().sort((a,b)=>b.headroom-a.headroom)[0];
+   const bottleneck=best?.windows.filter(w=>w.applies).sort((a,b)=>a.left-b.left)[0];
+   const a=card(g,name,bottleneck?pct(bottleneck.left)+' left':'On hold');
+   if(best)el(a,'p',best.alias+' · '+bottleneck.name);
+   el(a,'p',unique(available)+' of '+unique(valid)+' pools with quota · '+rows.length+' profiles');
+   el(a,'p',(snap.by_provider[provider]||0)+' local calls today at snapshot');
+ }
+ const menu=el(main,'select');menu.setAttribute('aria-label','Filter subscription profiles');
+ for(const [k,n] of Object.entries({all:'All providers',...names}))el(menu,'option',n).value=k;
+ const list=el(main,'div');
+ menu.onchange=()=>{
+  list.replaceChildren();
+  for(let x of snap.profiles){
+    if(menu.value!=='all'&&menu.value!==x.provider)continue;
+    const a=el(list,'section','','panel');
+    label(a,names[x.provider]+' · '+(x.plan||'unverified')+' · pool '+x.pool);
+    const row=el(a,'div','','flex');el(row,'h2',x.alias);
+    el(row,'span',x.issue||(!fresh(x)?'Refresh required':'Quota available'),'tag');
+    if(x.stamp)el(a,'p','Read '+when(x.stamp)+' · '+x.calls+' attributed local attempts · '+x.reserve+'% reserve'+(x.pool_cap!=null?' · shared cap '+x.pool_cap+' attempts/day':''));
+    for(let w of x.windows||[]){
+      let t=el(a,'div','','flex');el(t,'b',w.name+(w.applies?'':' · separate model limit'));
+      el(t,'span',pct(100-w.left)+' used · '+pct(w.left)+' left');
+      let track=el(a,'div','','track');track.style.marginTop='6px';
+      let bar=el(track,'div','',w.applies?'bar':'bar second');bar.style.width=w.left+'%';
+      el(a,'p',(w.reset?'Reset '+when(w.reset):'No reset reported')+(w.since?' · '+(w.delta_used>0?'+':'')+Number(w.delta_used.toFixed(2))+' points used since '+when(w.since):''));
+    }
+  }
+ };menu.onchange();
+ const note=el(main,'section','','panel');el(note,'h2','Local accounting');
+ el(note,'p','Calls count attempted CLI launches in this ledger, including failures. '+snap.unassigned+' attempts lack profile attribution. A provider percentage cannot tell us how many calls remain. Refresh before making decisions.');
+}
+
 let tabs={};
 if(data.inventory)tabs['Resources']=resources;
+if(data.subscriptions)tabs['Subscriptions']=subscriptions;
 if(data.private?.instantly?.length)tabs['Assignments']=owners;
 if(data.evolution)tabs['Evolution']=evolution;
 if(runs.length)tabs['Comparison']=comparison;
@@ -197,5 +250,6 @@ tabs[runs.length?'Venture workshop':'Decisions']=()=>select([...data.decisions].
 if(data.replay)tabs['Replay']=replay;
 tabs['Ledger']=ledger;
 for(let [k,f] of Object.entries(tabs)){let b=el($('nav'),'button',k);b.onclick=()=>{for(let t of $('nav').children)t.setAttribute('aria-pressed',String(t===b));main.replaceChildren();f()}}
-$('nav').firstChild.click();
+const initial=[...$('nav').children].find(b=>b.textContent.toLowerCase()===location.hash.slice(1));
+(initial||$('nav').firstChild).click();
 </script></body></html>

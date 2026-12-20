@@ -44,6 +44,7 @@ def main():
         "path", type=Path, nargs="?", default=Path(".state/report.html")
     )
     cmds.add_parser("inventory")
+    cmds.add_parser("subscriptions").add_argument("action", choices=("refresh", "show"))
     cmds.add_parser("load").add_argument("file", type=Path)
     cmds.add_parser("evolve").add_argument(
         "action", choices=("on", "off", "rollback", "status")
@@ -60,7 +61,16 @@ def main():
         demo()
         return
     db = Ledger(a.db)
-    if a.cmd == "load":
+    if a.cmd == "subscriptions":
+        from . import fleet
+
+        data = (
+            fleet.refresh(db)
+            if a.action == "refresh"
+            else db.snapshot()["subscriptions"]
+        )
+        print(json.dumps(data, indent=2))
+    elif a.cmd == "load":
         from .inventory import publish
 
         print("Inventory revision", publish(db, json.loads(a.file.read_text())))

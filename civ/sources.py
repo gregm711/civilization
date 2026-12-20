@@ -7,7 +7,7 @@ import subprocess
 import urllib.parse
 import urllib.request
 
-from .models import clean_env, verify
+from .models import clean_env
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -381,105 +381,33 @@ def supabase():
     ], []
 
 
-def gemini():
-    info = cli("agy", "usage")
-    rows = []
-    for line in info.splitlines():
-        if line.startswith("Gemini Models"):
-            _, window, value, reset = line.split("\t")
-            rows.append(
-                row(
-                    "weekly" if "Weekly" in window else "short",
-                    int(value.strip("%")),
-                    "percent remaining",
-                    limit=100,
-                    reset=reset,
-                    note=window,
-                )
-            )
-    if not rows:
-        raise ValueError("unknown usage output")
-    return rows, []
-
-
 def login(seat):
-    verify(seat)
+    """Compatibility adapter for callers with only a default profile."""
+    from .meters import inspect
+
+    _, data = inspect({"provider": seat})
     return [
         row(
-            "subscription", 1, "signed-in seat", note="Remaining provider quota unknown"
+            "window_" + str(i),
+            w["left"],
+            "percent remaining",
+            limit=100,
+            used=round(100 - w["left"], 4),
+            reset=dt.datetime.fromtimestamp(w["reset"], dt.timezone.utc).isoformat()
+            if w["reset"]
+            else None,
+            note=w["name"] + (" · separate model limit" if not w["applies"] else ""),
         )
+        for i, w in enumerate(data["windows"])
     ], []
 
 
 def codex():
-    """Ask the local CLI for account windows, without starting a turn."""
-    import selectors
-    import time
+    return login("codex")
 
-    verify("codex")
-    messages = [
-        dict(
-            method="initialize",
-            id=0,
-            params=dict(clientInfo=dict(name="civilization", version="1.0")),
-        ),
-        dict(method="initialized"),
-        dict(method="account/rateLimits/read", id=1, params={}),
-    ]
-    p = subprocess.Popen(
-        ["codex", "app-server", "--listen", "stdio://"],
-        env=clean_env(),
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        bufsize=0,
-    )
-    results = {}
-    deadline = time.monotonic() + 20
-    try:
-        with selectors.DefaultSelector() as sel:
-            sel.register(p.stdout, selectors.EVENT_READ)
-            for msg in messages:
-                p.stdin.write((json.dumps({"jsonrpc": "2.0", **msg}) + "\n").encode())
-                if "id" not in msg:
-                    continue
-                while True:
-                    if not sel.select(max(0, deadline - time.monotonic())):
-                        raise TimeoutError
-                    reply = json.loads(p.stdout.readline())
-                    if reply.get("id") == msg["id"]:
-                        results[msg["id"]] = reply["result"]
-                        break
-    finally:
-        p.terminate()
-        try:
-            p.wait(timeout=3)
-        except subprocess.TimeoutExpired:
-            p.kill()
-            p.wait()
-        p.stdin.close()
-        p.stdout.close()
-    rates = results[1]["rateLimits"]
-    rows = []
-    for k in ("primary", "secondary"):
-        info = rates.get(k)
-        if info:
-            rows.append(
-                row(
-                    k,
-                    100 - info["usedPercent"],
-                    "percent remaining",
-                    limit=100,
-                    used=info["usedPercent"],
-                    reset=dt.datetime.fromtimestamp(
-                        info["resetsAt"], dt.timezone.utc
-                    ).isoformat(),
-                    note=str(info["windowDurationMins"]) + " minute window",
-                )
-            )
-    if not rows:
-        raise ValueError("unknown usage output")
-    return rows, []
+
+def gemini():
+    return login("gemini")
 
 
 def account_activity(key, details):

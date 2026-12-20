@@ -53,8 +53,13 @@ def verify(seat):
     elif seat == "codex":
         valid = "Logged in using ChatGPT" in info
     else:
-        valid = (
-            "Gemini Models" in info and "Limit Remaining" in info and "\t0%" not in info
+        lines = [
+            line.split("\t")
+            for line in info.splitlines()
+            if line.startswith("Gemini Models\t")
+        ]
+        valid = bool(lines) and all(
+            len(row) >= 3 and float(row[2].rstrip("%")) > 0 for row in lines
         )
     if p.returncode or not valid:
         raise RuntimeError(f"{seat} subscription check failed")
@@ -71,7 +76,8 @@ def parse(text):
 
 
 class Subscription:
-    def __init__(self, models=None):
+    def __init__(self, models=None, profiles=None):
+        self.profiles = profiles or {}
         self.models = models or MODELS.copy()
         self.calls = []
 
@@ -124,11 +130,21 @@ class Subscription:
                     prompt,
                 ],
             }[seat]
+            profile = self.profiles.get(seat)
+            env = clean_env()
+            if profile:
+                from .meters import environment
+
+                if profile["provider"] != seat:
+                    raise ValueError("mismatched provider")
+                env = environment(profile)
+                if seat == "gemini" and profile.get("directory"):
+                    cmd.insert(1, "--no-server")
             start = time.monotonic()
             p = subprocess.Popen(
                 cmd,
                 cwd=directory,
-                env=clean_env(),
+                env=env,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
@@ -150,6 +166,7 @@ class Subscription:
             self.calls.append(
                 dict(
                     seat=seat,
+                    profile=profile["alias"] if profile else None,
                     model=model,
                     seconds=round(time.monotonic() - start, 2),
                     input_chars=len(prompt),
