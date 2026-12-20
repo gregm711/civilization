@@ -28,7 +28,13 @@ def main():
         c = cmds.add_parser(name)
         c.add_argument("--subscriptions", required=True, action="store_true")
         if name == "watch":
-            c.add_argument(
+            mode = c.add_mutually_exclusive_group()
+            mode.add_argument(
+                "--adaptive",
+                action="store_true",
+                help="use the owner budget and respond to new settlements",
+            )
+            mode.add_argument(
                 "--pulse-hours", type=int, choices=range(1, 169), metavar="1..168"
             )
     cmds.add_parser("find").add_argument("terms")
@@ -44,6 +50,15 @@ def main():
         "path", type=Path, nargs="?", default=Path(".state/report.html")
     )
     cmds.add_parser("inventory")
+    from . import cadence
+
+    limit = cmds.add_parser("budget")
+    limit.add_argument(
+        "mode", nargs="?", choices=["show", "custom", *cadence.PRESETS], default="show"
+    )
+    for name in ("day", "week", "keep", "share"):
+        limit.add_argument("--" + name, type=int)
+    limit.add_argument("--explore", action="store_true")
     cmds.add_parser("subscriptions").add_argument("action", choices=("refresh", "show"))
     cmds.add_parser("load").add_argument("file", type=Path)
     cmds.add_parser("evolve").add_argument(
@@ -61,7 +76,24 @@ def main():
         demo()
         return
     db = Ledger(a.db)
-    if a.cmd == "subscriptions":
+    if a.cmd == "budget":
+        if a.mode == "custom":
+            if None in (a.day, a.week, a.keep, a.share):
+                parser.error("set --day --week --keep --share, optionally --explore")
+            cadence.configure(
+                db,
+                dict(
+                    day=a.day,
+                    week=a.week,
+                    keep=a.keep,
+                    share=a.share,
+                    explore=a.explore,
+                ),
+            )
+        elif a.mode != "show":
+            cadence.configure(db, cadence.PRESETS[a.mode])
+        print(json.dumps(db.snapshot()["cadence"], indent=2))
+    elif a.cmd == "subscriptions":
         from . import fleet
 
         data = (
@@ -115,13 +147,23 @@ def main():
     else:
         with db.db() as c:
             db.current(c)
+            adaptive = a.cmd == "watch" and a.adaptive
+            if adaptive and not cadence.config(c):
+                parser.error("configure an owner budget first")
         while True:
             try:
-                if a.cmd == "pulse":
+                if adaptive:
+                    from . import watch, fleet
+
+                    print(
+                        watch.tick(db, lambda: None, lambda: fleet.refresh(db)),
+                        flush=True,
+                    )
+                elif a.cmd == "pulse":
                     pulse(db, int(time.time()), 3600)
                 elif a.cmd == "watch" and a.pulse_hours:
                     pulse(db, int(time.time()), a.pulse_hours * 3600)
-                result = step(db)
+                result = None if adaptive else step(db)
                 if result:
                     print(
                         json.dumps(result["decision"], ensure_ascii=False, indent=2),
@@ -135,7 +177,7 @@ def main():
                 print("Run failed.", type(e).__name__, file=sys.stderr, flush=True)
             if a.cmd != "watch":
                 return
-            time.sleep(10)
+            time.sleep(60 if adaptive else 10)
 
 
 if __name__ == "__main__":

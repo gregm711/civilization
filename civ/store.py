@@ -10,7 +10,7 @@ from pathlib import Path
 from .council import ARMS, costs, encode, validate
 from .models import SEATS
 from .commons import search
-from . import inventory, evolution, fleet
+from . import inventory, evolution, fleet, cadence
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS policy(version INTEGER PRIMARY KEY, spec TEXT NOT NULL);
@@ -47,7 +47,13 @@ class Ledger:
         self.path = Path(path)
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with self.db() as c:
-            c.executescript(SCHEMA + inventory.SCHEMA + evolution.SCHEMA + fleet.SCHEMA)
+            c.executescript(
+                SCHEMA
+                + inventory.SCHEMA
+                + evolution.SCHEMA
+                + fleet.SCHEMA
+                + cadence.SCHEMA
+            )
 
     @contextmanager
     def db(self):
@@ -188,11 +194,10 @@ class Ledger:
             )
             if c.execute("SELECT 1 FROM events WHERE status='working'").fetchone():
                 return
-            row = c.execute(
-                "SELECT * FROM events WHERE status='queued' AND due<=? ORDER BY due,rowid LIMIT 1",
-                (now,),
-            ).fetchone()
-            if not row:
+            row = cadence.first(c, now)
+            if not row or cadence.gate(c, now, p, cadence.kind(c, row["id"])):
+                return
+            if cadence.config(c) and not config:
                 return
             event = json.loads(row["body"])
             inventory_revision = inventory.prepare(c, event, now)
@@ -285,6 +290,9 @@ class Ledger:
                 (seat, day),
             ).fetchone()
             p = job["policy"]
+            budget = cadence.counts(c, now, p)
+            if budget and budget["remaining"] < 1:
+                raise RuntimeError("owner ceiling reached")
             if (
                 seat not in SEATS
                 or total >= p["daily_calls"]
@@ -391,6 +399,7 @@ class Ledger:
                 policy=p,
                 paused=self.paused(c),
                 inventory=inventory.current(c, int(time.time())),
+                cadence=cadence.summary(c, int(time.time()), p),
                 subscriptions=fleet.status(c, int(time.time())),
                 evolution=evolution.state(c),
                 revisions=rows("SELECT * FROM revisions ORDER BY version"),

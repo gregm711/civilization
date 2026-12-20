@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import time
 from .models import SEATS
-from . import meters
+from . import meters, cadence
 
 TTL = 900
 SCHEMA = """
@@ -163,6 +163,7 @@ def refresh(db, probe=meters.inspect):
                             delta_used=round(last["left"] - w["left"], 4),
                             since=old["stamp"],
                         )
+        cadence.record_draws(c, rows, now)
         c.execute(
             "INSERT INTO readings(observed,config,observations) VALUES(?,?,?)",
             (now, digest(profiles_by_name), json.dumps(rows, allow_nan=False)),
@@ -175,6 +176,7 @@ def status(c, now):
     if not latest:
         return None
     rows = json.loads(latest["observations"])
+    cadence.protect(c, rows, now)
     day = now - now % 86400
     used = dict(
         c.execute(
@@ -186,13 +188,23 @@ def status(c, now):
             "SELECT pool,count(*) FROM attempts WHERE stamp>=? GROUP BY pool", (day,)
         )
     )
+    # An unreadable member could hide a stricter reserve or an unmeasured draw.
+    unavailable = (
+        {r["pool"] for r in rows if r.get("issue") and r["enabled"]}
+        if cadence.config(c)
+        else set()
+    )
     pools = {}
     for r in rows:
         r["calls"] = used.get(r["alias"], 0)
         if r.get("issue"):
             continue
         active = [w for w in r["windows"] if w["applies"]]
-        if not active or r["blocked"]:
+        if r["pool"] in unavailable:
+            r["issue"] = "shared pool meter unavailable"
+        elif r.get("budget_hold"):
+            r["issue"] = "owner window allocation reached"
+        elif not active or r["blocked"]:
             r["issue"] = "blocked by provider"
         elif not r["stamp"] <= now < r["stamp"] + TTL or any(
             w["reset"] is not None and w["reset"] <= now for w in active
@@ -343,6 +355,9 @@ def prepare(db, now):
             > db.current(c)[1]["daily_calls"]
         ):
             return
+        row = cadence.first(c, now)
+        if row and cadence.gate(c, now, db.current(c)[1], cadence.kind(c, row["id"])):
+            return
         data = c.execute(
             "SELECT seq,observed,config FROM readings ORDER BY seq DESC LIMIT 1"
         ).fetchone()
@@ -362,4 +377,8 @@ def selected(db, routes):
     config = profiles(db)
     with db.db() as c:
         check_config(c, config)
+        rule = cadence.config(c)
+        if rule:
+            for p in config.values():
+                p["reserve"] = max(p["reserve"], rule["keep"])
     return {provider: config[alias] for provider, alias in routes.items()}

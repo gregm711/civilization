@@ -1,6 +1,7 @@
 """Cross-event discovery. One ledger is one information-sharing boundary."""
 
 import json
+from . import cadence
 import re
 
 
@@ -68,9 +69,14 @@ def pulse(db, now, interval):
             (now,),
         ).fetchone():
             return False
-        last = c.execute("SELECT value FROM controls WHERE name='pulse'").fetchone()
-        if last and now - last[0] < interval:
-            return False
+        adaptive = cadence.config(c)
+        if adaptive:
+            if cadence.gate(c, now, db.current(c)[1], "explore"):
+                return False
+        else:
+            last = c.execute("SELECT value FROM controls WHERE name='pulse'").fetchone()
+            if last and now - last[0] < interval:
+                return False
         c.execute("INSERT OR REPLACE INTO controls VALUES('pulse',?)", (now,))
         body = {
             "id": f"pulse_{now}",
@@ -85,6 +91,12 @@ def pulse(db, now, interval):
             },
             "limits": {"cash": 0, "hours": 0},
         }
+        if adaptive:
+            body["signal"] += (
+                " "
+                + cadence.focus(c, now)
+                + " Avoid repeating unresolved requests. If no productive work is possible, return an empty allocation."
+            )
         c.execute(
             "INSERT INTO events(id,body,due,status) VALUES(?,?,?,'queued')",
             (

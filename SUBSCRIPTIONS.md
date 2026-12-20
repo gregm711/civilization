@@ -1,5 +1,7 @@
 # Multiple subscriptions
 
+An [owner budget](CADENCE.md) can impose a common reserve and measured draw threshold across subscription windows. It also caps total attempts across all profiles in the ledger. An enabled profile with a missing reading holds its shared pool under an owner budget.
+
 Each database has a private sidecar configuration. For `life.sqlite` use `life.subscriptions.json` beside it. Keep both files outside Git. Start with [the single-account example](examples/profiles.json). A ledger without a profile file retains the original CLI defaults until enrolled. Once enrolled, deleting its configuration stops dispatch.
 
 ## Monitor

@@ -240,7 +240,42 @@ function subscriptions(){
  el(note,'p','Calls count attempted CLI launches in this ledger, including failures. '+snap.unassigned+' attempts lack profile attribution. A provider percentage cannot tell us how many calls remain. Refresh before making decisions.');
 }
 
+function cadence(){
+ const s=data.cadence;
+ const top=el(main,'section','','panel feature');
+ label(top,'Owner budget · revision '+s.version+' · '+when(s.at));
+ el(top,'h2',data.paused?'Paused':s.remaining<4?'Local budget reached':s.state==='eligible for provider checks'?'Ready to check subscriptions':'Waiting');
+ el(top,'p','Scheduler · '+s.state+' · '+Math.floor(s.remaining/4)+' full rounds left before subscription checks.');
+ if(s.heartbeat[0])el(top,'p','Last check '+when(s.heartbeat[0])+' · '+s.heartbeat[1]);
+ const g=el(main,'section','','grid');
+ for(const [name,used,cap,until] of [['Today',s.today,s.day_cap,s.day_reset],['This week',s.this_week,s.week_cap,s.week_reset]]){
+  const a=card(g,name,used+' / '+cap);
+  const track=el(a,'div','','track');el(track,'div','','bar').style.width=Math.min(100,100*used/Math.max(1,cap))+'%';
+  el(a,'p','Local call attempts · resets '+when(until));
+ }
+ let a=card(g,'Keep for personal use',s.keep+'%');
+ el(a,'p','Stop after '+s.share+' percentage points of observed draw in any applicable window.');
+ const panel=el(main,'section','','panel');el(panel,'h2','What wakes the civilization?');
+ el(panel,'p','Urgent evidence and owner requests take priority. New evidence can interrupt a routine cooldown.'+(s.monitor[0]?' Aggregate opportunities and possible replies are checked every 15 minutes.':''));
+ el(panel,'p',s.explore?'Earliest routine review · '+when(s.earliest_exploration)+' · '+s.reason+'. Two rounds must remain available afterward.':'Routine exploration is off. Only incoming work can trigger a decision.');
+ if(s.monitor[0])el(panel,'p','Last signal check · '+when(s.monitor[0])+' · '+s.monitor[1]);
+ if(s.next_check&&s.next_check.at>s.at)el(panel,'p','Deferred work can retry after '+when(s.next_check.at));
+ label(panel,'Calls this UTC week');el(panel,'p',s.weekly_mix.map(v=>v.lane+' × '+v.calls).join(' · ')||'No attempts');
+ el(panel,'p','Four attempts per full decision. Polling needs no model calls. Provider percentages may include concurrent personal use and can overshoot on an in-flight round.');
+ if(data.subscriptions){
+ const a=el(main,'section','','panel');el(a,'h2','Personal reserves');
+ for(const x of data.subscriptions.profiles){
+  label(a,x.alias+' · '+(x.issue||'last observation'));
+  for(const w of x.windows||[])if(w.applies)el(a,'p',w.name+' · '+Number(w.left.toFixed(2))+'% left · '+Number((w.draw||0).toFixed(2))+' / '+s.share+' points measured');
+ }
+ el(a,'p','Readings expire after 15 minutes. The worker checks before dispatch. See Subscriptions for the latest recorded windows.');
+ }
+ const tips=el(main,'section','','panel');el(tips,'h2','Change the limits');
+ el(tips,'p','On the Mac, open Budget.command in the Life civilization folder. Pause.command stops new calls. Resume.command keeps the existing limits. This dashboard is a snapshot.');
+}
+
 let tabs={};
+if(data.cadence)tabs["Cadence"]=cadence;
 if(data.inventory)tabs['Resources']=resources;
 if(data.subscriptions)tabs['Subscriptions']=subscriptions;
 if(data.private?.instantly?.length)tabs['Assignments']=owners;

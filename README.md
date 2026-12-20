@@ -4,6 +4,10 @@ A private, local experiment in organizing three frontier models around one owner
 
 **Paper mode.** The runtime allocates hypothetical capacity. It has read-only resource collectors. It can spend subscription quota, generate proposals and record outcomes supplied by the operator. It cannot establish demand or verify collections by itself.
 
+## Control the schedule and protect personal capacity
+
+[Choose an owner budget](CADENCE.md) to cap daily and weekly attempts, protect each subscription window and enable adaptive work. The Cadence tab shows where calls went and why the scheduler is waiting. With a budget configured, use `python3 -m civ watch --subscriptions --adaptive` for the minute-by-minute foreground watcher. The owner limits also apply to manual decisions on the same ledger.
+
 ## Private resource inventory and self-improvement
 
 [Connect a private inventory](RESOURCES.md) to the shared runtime. The decision room can show measured capacity, current assignments, historical use and explicit simulation grants separately. The owner can enable versioned changes to review methods, freeze a version or roll it back. Personal data and credentials stay out of the repository.
@@ -57,7 +61,7 @@ Use only curated, non-sensitive facts. Never paste raw messages or private clien
 python3 -m civ watch --subscriptions --pulse-hours 8
 ```
 
-This stays in the foreground while the machine is awake. It checks for work every ten seconds. Omit the pulse flag for queue-only operation. A pulse may run immediately on first idle, then at the selected interval without catching up missed intervals. It uses four calls even if the result is to wait. Written wake conditions are suggestions. The runtime only observes queued facts and its clock. External observations enter through a separate inventory refresh or operator-supplied signal.
+This fixed-interval example assumes a ledger without an owner budget. With a budget the adaptive exploration rules override the pulse interval. This stays in the foreground while the machine is awake. It checks for work every ten seconds. Omit the pulse flag for queue-only operation. A pulse may run immediately on first idle, then at the selected interval without catching up missed intervals. It uses four calls even if the result is to wait. Written wake conditions are suggestions. The runtime only observes queued facts and its clock. External observations enter through a separate inventory refresh or operator-supplied signal.
 
 The sample policy allows 12 attempts per UTC day and 6 per seat for one database, with $0 cash and 8 hours of outstanding paper capacity. A working lease lasts 15 minutes. Failed attempts consume quota. A failed or expired job requires explicit retry. A pause blocks new calls and invalidates unfinished decisions. Calls already sent can finish. Stop the foreground process with Ctrl-C. Resume clears the pause flag without starting a process.
 
