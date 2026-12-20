@@ -6,7 +6,7 @@ A private, local experiment in organizing three frontier models around one owner
 
 ## Open market
 
-[Enable the exchange](MARKET.md) to run with an empty portfolio or a mix of existing and agent-founded ventures. Three independent bids compete for a work slot. Enterprises publish offers and needs, collaborate across rounds and request investments. The Market tab separates reported results from proposed expansion. Private data stays in the owner ledger. Winning ventures can [recruit a follow-up team and test a hypothesis](MARKET.md#what-happens-after-a-win). You can also [compare a candidate model](MARKET.md#compare-a-candidate-model) before changing production selectors.
+[Enable the exchange](MARKET.md) to run with an empty portfolio or a mix of existing and agent-founded ventures. Three bids compete for a work slot. Enterprises publish offers and needs, collaborate across rounds and request investments. The Market tab separates reported results from proposed expansion. Private data stays in the owner ledger. Winning ventures can [recruit a follow-up team and test a hypothesis](MARKET.md#what-happens-after-a-win). You can also [compare a candidate model](MARKET.md#compare-a-candidate-model) before changing production selectors.
 
 ## Test capability assumptions
 
@@ -20,7 +20,11 @@ The [allocation guide](ALLOCATION.md) explains how the market learns from assign
 
 [Choose an owner budget](CADENCE.md) to cap daily and weekly attempts, protect each subscription window and enable adaptive work. The Cadence tab shows where calls went and why the scheduler is waiting. With a budget configured, use `python3 -m civ watch --subscriptions --adaptive` for the minute-by-minute foreground watcher. The owner limits also apply to manual decisions on the same ledger.
 
-## Private resource inventory and self-improvement
+## Evolve the market
+
+[Market programs](UPGRADES.md) let agents write and compete with new rules for team assignment, sharing, stock, venture order and retrieval. Passing candidates face alternating trials in normal market rounds. Evolution shows deployments and automatic rollbacks. Enable separately with `python3 -m civ upgrades on`.
+
+## Private resource inventory and review methods
 
 [Connect a private inventory](RESOURCES.md) to the shared runtime. The decision room can show measured capacity, current assignments, historical use and explicit simulation grants separately. The owner can enable versioned changes to review methods, freeze a version or roll it back. Personal data and credentials stay out of the repository.
 

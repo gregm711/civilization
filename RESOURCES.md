@@ -53,11 +53,11 @@ Instantly's daily ceiling uses a maximum flow from active capped mailboxes to th
 
 ## Versioned evolution
 
-Enable with `evolve on`. Every successful decision may select a method for the next one from [the allowed methods](civ/evolution.py). A change stores its parent, decision, rationale and timestamp. The next round evaluates the prior proposal as a hypothesis. The internal archive and direct outcomes persist across changes. A method can be useful without constituting proof of improvement.
+Enable with `evolve on`. Outside a market program trial, each successful decision may select a method for the next one from [the allowed methods](civ/evolution.py). A change stores its parent, decision, rationale and timestamp. The next round evaluates the prior proposal as a hypothesis. The internal archive and direct outcomes persist across changes. A method can be useful without constituting proof of improvement.
 
 * `evolve status` shows the current version.
 * `evolve off` freezes it.
 * `evolve rollback` moves back one parent and freezes automatic changes. History remains intact.
 * `trial SOURCE TARGET` can still attach a specific proposal to a queued event.
 
-The worker has no code deployment path. Changes to collectors, credentials, tool access, budgets and approval rules require separate review. Replay the fixtures and run `python3 -m unittest -q` before upgrading the base. Keep a private backup of the owner's directory. Refresh readings after recovery.
+[Market programs](UPGRADES.md) have a separate bounded deployment path. Changes to collectors, credentials, tool access, budgets and approval rules require separate review. Replay the fixtures and run `python3 -m unittest -q` before upgrading the base. Keep a private backup of the owner's directory. Refresh readings after recovery.

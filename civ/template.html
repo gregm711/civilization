@@ -50,6 +50,10 @@ function decision(d,root){
  }
  const l=el(root,'section','','panel');
  for(let [k,t] of Object.entries({next:'Wake condition',stop:'Stop condition',lesson:'Shared lesson',amendment:'Proposed rule change'})){label(l,t);el(l,'p',v[k])}
+ for(const [key,x] of Object.entries(d.rule_trace||{})){
+  label(l,'Rule #'+x.version+' · '+key);
+  el(l,'p',x.options+' options · '+(x.guard?'blocked':x.used?'candidate applied':x.changed?'parent applied':'same choice')+' · '+x.delta+' points');
+ }
  const meta=el(l,'details');el(meta,'summary','Inputs and calls');el(meta,'p',d.event.signal);
  for(let [name,opt] of Object.entries(d.event.options))el(meta,'p',name+' · '+JSON.stringify(opt));
  for(let c of d.calls)el(meta,'p',c.model+' · '+c.seconds+'s · '+c.input_chars+' in / '+c.output_chars+' out (characters)');
@@ -176,11 +180,57 @@ function owners(){
   for(let d of data.private.heyreach){el(a,'h3',d.operator+' · Seat '+d.seat);for(let n of d.campaigns)el(a,'p',n)}
  }
 }
+function programs(u){
+ const panel=el(main,'section','','panel feature');
+ label(panel,'Self-improvement · '+u.mode);
+ const trial=u.versions.find(v=>v.state==='trial'),live=u.versions.filter(v=>v.state==='live');
+ el(panel,'h2',trial?'Testing a new '+trial.module+' rule':u.mode==='on'?'Open to new rules':u.mode==='off'?'Using original rules':'New trials frozen');
+ el(panel,'p','Agents can rewrite team selection, sharing between bidders, resource substitution, venture order and memory retrieval. The evaluator, credentials, financial limits and access rules stay fixed.');
+ const g=el(main,'section','','grid');
+ card(g,'Active upgrades',u.mode==='off'?0:live.length);
+ card(g,'Matched trial rounds',trial?trial.observations.filter(o=>o.changed).length+' / 6':'None');
+ card(g,'Extra calls to simulate',0);
+ const a=el(main,'section','','panel');
+ el(a,'h2','Market rule history');
+ el(a,'p','Parent and candidate see the same options. Simulation and live scores estimate usefulness. Check actual collections separately.');
+ if(!u.versions.length)el(a,'p','No programs submitted yet. A bidder or steward can propose a change at the next open market round.');
+ for(const r of u.versions){
+  const d=el(a,'details');d.open=['live','trial'].includes(r.state);
+  el(d,'summary','#'+r.id+' · '+r.module+' · '+(u.mode==='off'&&r.state==='live'?'disabled':r.state));
+  label(d,r.author+' · '+r.event+' · '+when(r.created));
+  el(d,'p',r.hypothesis);
+  for(const [t,v] of [['Parent '+(r.parent?'#'+r.parent:'· built in'),r.before],['New program',r.source]]){
+   label(d,t);el(d,'p',v);
+  }
+  const t=r.test;
+  el(d,'p',t.cases+' simulations · '+t.changed+' choices changed · '+t.lift+' points on average · '+t.lower+' after uncertainty discount');
+  el(d,'h3',r.reason);
+  for(const o of r.observations){
+   const status=o.guard?'blocked':o.used?'candidate':o.changed?'parent':'same choice';
+   el(d,'p',o.event+' · '+status+' · '+o.delta.toFixed(2)+' pts · '+o.valid+' valid bids · '+o.independent_uses+' cross-provider credits · '+o.seconds.toFixed(1)+'s total model time');
+  }
+ }
+ if(u.history.length){
+  const history=el(a,'details');el(history,'summary','Version changes');
+  for(const h of u.history)el(history,'p',when(h.stamp)+' · #'+h.version+' · '+h.state+' · '+h.reason)
+ }
+ if(u.drafts.length){
+  const b=el(main,'section','','panel');
+  el(b,'h2','Software proposals for owner review');
+  el(b,'p','Untrusted drafts. The runtime never executes this code.');
+  for(const x of u.drafts){
+   const d=el(b,'details');el(d,'summary',x.title);
+   label(d,x.author+' · '+x.event);el(d,'p',x.test);
+   const code=el(d,'pre',x.source);code.style.whiteSpace='pre-wrap';
+  }
+ }
+}
 function evolution(){
+ if(data.upgrades)programs(data.upgrades);
  const a=el(main,'section','','panel');
  const st=data.evolution;
  label(a,'Operating method '+st.version+' · '+(st.enabled?'Adaptation on':'Adaptation off'));
- el(a,'h2',st.method);el(a,'p','A steward can select a review method from the allowed list. Owner limits, access and code stay fixed. A method change is an experiment until outcomes support it.');
+ el(a,'h2',st.method);el(a,'p','A steward can select a review method from the allowed list. Review methods are separate from market programs. Owner limits and access stay fixed. A method change is an experiment until outcomes support it.');
  if(!data.revisions.length)el(a,'p','No method changes yet.');
  for(let x of [...data.revisions].reverse()){
   let d=el(a,'details');d.open=true;

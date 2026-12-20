@@ -32,7 +32,7 @@ def postings(c):
         )
 
 
-def search(c, query, limit=5, exclude=()):
+def search(c, query, limit=5, exclude=(), branch=None):
     terms = set(re.findall(r"[a-z]{4,}", query.lower())) - set(
         "with this work proposed that which only from other when facts what must their they will were into your have then".split()
     )
@@ -49,6 +49,19 @@ def search(c, query, limit=5, exclude=()):
         overlap = len(tokens & terms)
         if overlap or not query:
             ranks.append((overlap, r))
+    if ranks and branch and "memory" in branch.versions:
+        top = max(1, max(n for n, _ in ranks))
+        rows = [
+            dict(
+                base=(n + 0.01 * r["cited"]) / top,
+                match=n / top,
+                cited=int(r["cited"]),
+                settled=int(r["resolved"]),
+            )
+            for n, r in ranks
+        ]
+        order = branch.rank("memory", rows, limit=limit)
+        return [ranks[i][1] for i in order[:limit]]
     return [
         item
         for _, item in sorted(ranks, key=lambda x: (x[0], x[1]["cited"]), reverse=True)[

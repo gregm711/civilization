@@ -91,6 +91,12 @@ def main():
     limit.add_argument("--explore", action="store_true")
     cmds.add_parser("subscriptions").add_argument("action", choices=("refresh", "show"))
     cmds.add_parser("load").add_argument("file", type=Path)
+    cmds.add_parser("upgrades").add_argument(
+        "action",
+        choices=("on", "off", "rollback", "freeze", "status"),
+        nargs="?",
+        default="status",
+    )
     cmds.add_parser("evolve").add_argument(
         "action", choices=("on", "off", "rollback", "status")
     )
@@ -170,6 +176,13 @@ def main():
         print("Inventory revision", publish(db, json.loads(a.file.read_text())))
     elif a.cmd == "inventory":
         print(json.dumps(db.snapshot()["inventory"], indent=2))
+    elif a.cmd == "upgrades":
+        from . import upgrades
+
+        with db.db() as c:
+            if a.action != "status":
+                upgrades.control(c, a.action)
+            print(json.dumps(upgrades.summary(c), indent=2))
     elif a.cmd == "evolve":
         from . import evolution
 

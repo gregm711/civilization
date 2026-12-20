@@ -20,6 +20,7 @@ from . import (
     compare,
     allocation,
     frontier,
+    upgrades,
 )
 
 SCHEMA = """
@@ -68,6 +69,7 @@ class Ledger:
                 + compare.SCHEMA
                 + allocation.SCHEMA
                 + frontier.SCHEMA
+                + upgrades.SCHEMA
             )
 
     @contextmanager
@@ -270,13 +272,16 @@ class Ledger:
                     return
             plan = None
             stock_evidence = {}
+            branch = upgrades.branch(c, now) if exchange else None
             if exchange or experiment:
-                plan = allocation.plan(c, event, snapshot, used, p, lead, now)
+                plan = allocation.plan(c, event, snapshot, used, p, lead, now, branch)
                 if not plan:
                     return
                 layout = plan["seats"]
                 if exchange:
-                    market.open_book(c, event, p, available, layout)
+                    market.open_book(c, event, p, available, layout, branch)
+                    if branch:
+                        event["exchange"]["programs"] = upgrades.brief(c, branch)
                     if updates:
                         event["exchange"]["prior_bets"] = frontier.revisit(
                             c, now, updates["records"]
@@ -319,7 +324,7 @@ class Ledger:
                 (key, now + 900, row["id"]),
             )
             memory = self.history(c)
-            older = search(c, event["signal"], 3, {x["source"] for x in memory})
+            older = search(c, event["signal"], 3, {x["source"] for x in memory}, branch)
             if older:
                 memory.append(dict(source="archive", relevant_offers=older))
             trial = c.execute(
@@ -329,6 +334,8 @@ class Ledger:
                 event["process_trial"] = dict(trial)
             return dict(
                 key=key,
+                branch=branch,
+                generation=upgrades.generation(c) if branch else None,
                 plan=plan,
                 stock_evidence=stock_evidence,
                 routes=routes,
@@ -354,6 +361,7 @@ class Ledger:
         if (
             self.paused(c)
             or evolution.state(c) != job["method"]
+            or (job.get("branch") and upgrades.generation(c) != job["generation"])
             or self.current(c)[0] != job["version"]
             or not c.execute(
                 "SELECT 1 FROM events WHERE lease=? AND status='working' AND until_ts>?",
@@ -403,11 +411,19 @@ class Ledger:
             if "exchange" in job["event"]:
                 market.commit(c, job["event"]["id"], record, now)
                 frontier.capture(c, job["event"], record, now)
+                upgrades.finish(c, job, record, now)
             if "lab" in job["event"]:
                 lab.finish(c, job["event"], record, now)
             allocation.finish(c, job, record, now)
-            record["next_revision"] = evolution.advance(
-                c, job["event"]["id"], record["decision"], now
+            # Keep the review method constant while a challenger is being measured.
+            trial = upgrades.current(c, "trial") or (
+                job.get("branch")
+                and any(r["state"] == "trial" for r in job["branch"].versions.values())
+            )
+            record["next_revision"] = (
+                None
+                if trial
+                else evolution.advance(c, job["event"]["id"], record["decision"], now)
             )
             record.update(
                 event=job["event"],
@@ -433,6 +449,10 @@ class Ledger:
 
     def fail(self, job, reason):
         with self.db() as c:
+            if c.execute(
+                "SELECT 1 FROM events WHERE status='working' AND lease=?", (job["key"],)
+            ).fetchone():
+                upgrades.failure(c, job, int(time.time()))
             c.execute(
                 "UPDATE allocations SET state='incomplete' WHERE lease=? AND state='started'",
                 (job["key"],),
@@ -474,6 +494,7 @@ class Ledger:
                 (event, ref, gross, cost, note, int(time.time())),
             )
             c.execute("UPDATE events SET status='settled' WHERE id=?", (event,))
+            upgrades.feedback(c, event, int(time.time()))
 
     def release(self, event):
         with self.db() as c:
@@ -507,6 +528,7 @@ class Ledger:
                 cadence=cadence.summary(c, int(time.time()), p),
                 subscriptions=fleet.status(c, int(time.time())),
                 evolution=evolution.state(c),
+                upgrades=upgrades.summary(c),
                 revisions=rows("SELECT * FROM revisions ORDER BY version"),
                 reservations=rows(
                     "SELECT holds.* FROM holds JOIN events ON events.id=holds.event WHERE status='decided'"

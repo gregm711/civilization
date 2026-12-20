@@ -229,7 +229,7 @@ def mode_for(c):
     return {1: "explore", 5: "challenge", 8: "explore"}.get(n % 10, "use")
 
 
-def plan(c, event, snapshot, used, p, lead, now):
+def plan(c, event, snapshot, used, p, lead, now, branch=None):
     labels = tasks(event)
     memory = stats(c, now)
     prices = pool_costs(c, snapshot, now)
@@ -265,6 +265,8 @@ def plan(c, event, snapshot, used, p, lead, now):
                 )
                 choices[seat, n] = (best["alias"], prices[best["pool"]])
     best = None
+    alternatives = []
+    features = []
     feasible = 0
     for layout in itertools.product(order, repeat=len(labels)):
         counts = Counter(layout)
@@ -290,8 +292,25 @@ def plan(c, event, snapshot, used, p, lead, now):
         # On challenger rounds prefer less-tested combinations even with equal evidence.
         if mode == "challenge":
             rank += 0.3 / (1 + memory.get((team, team_key), {}).get("n", 0))
+        choice = (rank, list(layout), counts, team, team_key, fee)
+        if branch and "team" in branch.versions:
+            alternatives.append(choice)
+            rows = [memory.get((model(s), t), {}) for s, t in zip(layout, labels)]
+            n = len(rows)
+            features.append(
+                dict(
+                    base=rank / n,
+                    quality=sum(x.get("quality", 0.5) for x in rows) / n,
+                    scarcity=sum(fee[s] for s in layout) / n,
+                    novelty=sum(1 / math.sqrt(1 + x.get("n", 0)) for x in rows) / n,
+                    independent=int(layout[0] != layout[-1]),
+                    diversity=len(counts) / len(SEATS),
+                )
+            )
         if best is None or rank > best[0]:
-            best = (rank, list(layout), counts, team, team_key, fee)
+            best = choice
+    if features:
+        best = alternatives[branch.rank("team", features)[0]]
     for seat in order:
         if (seat, 1) in choices:
             continue
@@ -479,7 +498,7 @@ def brief(c, now):
     )
 
 
-def stock(b, option, event, shortages, stock_evidence):
+def stock(b, option, event, shortages, stock_evidence, branch=None, slot=0):
     """Choose a substitute only from an expressly interchangeable group of stock."""
     subject = b.get("purpose", "general")
     if not isinstance(subject, str) or not re.fullmatch(
@@ -519,10 +538,27 @@ def stock(b, option, event, shortages, stock_evidence):
                 )
             continue
         stats = stock_evidence.get(("stock:" + k, subject), {})
-        eligible.append((value(stats, n / supply, book["mode"]), k, n))
+        eligible.append(
+            (
+                value(stats, n / supply, book["mode"]),
+                k,
+                n,
+                dict(
+                    quality=stats.get("quality", 0.5),
+                    scarcity=n / supply,
+                    novelty=1 / math.sqrt(1 + stats.get("n", 0)),
+                ),
+            )
+        )
     if not eligible:
         raise ValueError("no eligible substitute")
-    _, k, n = max(eligible)
+    eligible.sort(reverse=True)
+    i = 0
+    if branch and "stock" in branch.versions:
+        i = branch.rank(
+            "stock", [dict(features, base=v) for v, _, _, features in eligible], slot
+        )[0]
+    _, k, n, _ = eligible[i]
     option["resources"] = dict(grants)
     option["resources"][k] = grants.get(k, 0) + n
     b["selected_stock"] = k

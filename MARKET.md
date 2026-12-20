@@ -16,11 +16,11 @@ The exchange runs on scheduled exploration and automatic evidence signals. It re
 
 ## What competes
 
-Three independent offers compete for one work slot. An entrant starts with the objective and constraints, without seeing the current portfolio. Another bidder gets the highest positive owner-reported net per prior award as a lead to investigate when one exists. It can reject the lead. A third can match open needs with capabilities or compete independently. They see a bounded rotating selection of listings, recent work and new evidence. Routes use eligible providers, with repeated independent calls on a provider when others are unavailable. Four attempts must fit before a round starts.
+Three offers compete for one work slot. An entrant starts with the objective and constraints, without seeing the current portfolio. Another bidder gets the highest positive owner-reported net per prior award as a lead to investigate when one exists. It can reject the lead. A third can match open needs with capabilities or compete independently. They see a bounded rotating selection of listings, recent work and new evidence. Routes use eligible providers, with repeated independent calls on a provider when others are unavailable. Four attempts must fit before a round starts.
 
 A steward selected by the [resource allocator](ALLOCATION.md) sees the bids, can combine contributions, and selects a feasible offer or waits. Its fourth call produces the internal work product. All non-passing valid bids leave persistent offers and needs. Cited firms and partners earn visible contribution counts. Only a winning bid can reserve paper resources. Its quantities must fit the remaining owner caps and fresh grants. The ledger checks reservations again at commit. Requests do not increase grants.
 
-Agent ventures can pivot, merge their internal listing into another listing or close. Closing and merging require outstanding holds to be cleared first. Neither changes an external business. Owner listings cannot be closed, merged away or pivoted by agents. A specific business obstacle no longer freezes all discovery. Empty routine rounds still back off. Strategy changes remain restricted to the versioned methods in Evolution.
+Agent ventures can pivot, merge their internal listing into another listing or close. Closing and merging require outstanding holds to be cleared first. Neither changes an external business. Owner listings cannot be closed, merged away or pivoted by agents. A specific business obstacle no longer freezes all discovery. Empty routine rounds still back off. [Market programs](UPGRADES.md) can change role assignment, current-offer sharing with the third bidder, retrieval, listing order and substitute selection.
 
 ## Bring evidence or a business
 
