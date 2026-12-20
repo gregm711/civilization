@@ -28,7 +28,7 @@ function el(parent,tag,txt='',cls=''){const a=document.createElement(tag);a.clas
 const usd=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2,minimumFractionDigits:0});
 const label=(p,t)=>el(p,'small',t);
 const card=(p,t,v)=>{let a=el(p,'article');label(a,t);el(a,'div',v,'big');return a};
-const names={market:'Open market',solo:'Solo',directed:'Directed',civilization:'Civilization'};
+const names={lab:'Experiment',market:'Open market',solo:'Solo',directed:'Directed',civilization:'Civilization'};
 const runs=data.experiment||[],main=$('content');
 $('state').textContent=runs.length?'Controlled trial / synthetic data':data.paused?'Paused / paper mode':'Local ledger / paper mode';
 $('intro').textContent=runs.length?'Three ways to organize the same work. Each got four model calls per round and the same cash and time limits. All outcomes were simulated.':data.policy.goal;
@@ -244,8 +244,8 @@ function cadence(){
  const s=data.cadence;
  const top=el(main,'section','','panel feature');
  label(top,'Owner budget · revision '+s.version+' · '+when(s.at));
- el(top,'h2',data.paused?'Paused':s.remaining<4?'Local budget reached':s.state==='eligible for provider checks'?'Ready to check subscriptions':'Waiting');
- el(top,'p','Scheduler · '+s.state+' · '+Math.floor(s.remaining/4)+' full rounds left before subscription checks.');
+ el(top,'h2',data.paused?'Paused':s.rounds_available<1?'Local budget reached':s.state==='eligible for provider checks'?'Ready to check subscriptions':'Waiting');
+ el(top,'p','Scheduler · '+s.state+' · '+s.rounds_available+' full rounds left before subscription checks.');
  if(s.heartbeat[0])el(top,'p','Last check '+when(s.heartbeat[0])+' · '+s.heartbeat[1]);
  const g=el(main,'section','','grid');
  for(const [name,used,cap,until] of [['Today',s.today,s.day_cap,s.day_reset],['This week',s.this_week,s.week_cap,s.week_reset]]){
@@ -261,7 +261,7 @@ function cadence(){
  if(s.monitor[0])el(panel,'p','Last signal check · '+when(s.monitor[0])+' · '+s.monitor[1]);
  if(s.next_check&&s.next_check.at>s.at)el(panel,'p','Deferred work can retry after '+when(s.next_check.at));
  label(panel,'Calls this UTC week');el(panel,'p',s.weekly_mix.map(v=>v.lane+' × '+v.calls).join(' · ')||'No attempts');
- el(panel,'p','Four attempts per full decision. Polling needs no model calls. Provider percentages may include concurrent personal use and can overshoot on an in-flight round.');
+ el(panel,'p','A market round uses four calls. A follow-up team uses two to four and counts as one round. Polling needs no model calls. Provider percentages may include concurrent personal use and can overshoot on an in-flight round.');
  if(data.subscriptions){
  const a=el(main,'section','','panel');el(a,'h2','Personal reserves');
  for(const x of data.subscriptions.profiles){
@@ -272,6 +272,39 @@ function cadence(){
  }
  const tips=el(main,'section','','panel');el(tips,'h2','Change the limits');
  el(tips,'p','On the Mac, open Budget.command in the Life civilization folder. Pause.command stops new calls. Resume.command keeps the existing limits. This dashboard is a snapshot.');
+}
+
+function experiments(){
+ const m=data.exchange,items=m.experiments;
+ const intro=el(main,'section','','panel feature');label(intro,'Funded experiments · internal only');
+ el(intro,'h2',items.length?'What did the team learn?':'Waiting for a funded test');
+ el(intro,'p','A winning venture can recruit one to three specialists. They work independently before a reviewer sees the measured result. Findings go back to the market.');
+ const g=el(main,'section','','grid');
+ card(g,'Open tests',items.filter(x=>['pending','queued','working'].includes(x.state)).length);
+ card(g,'Completed',items.filter(x=>x.result).length);
+ card(g,'Below target',items.filter(x=>x.result&&!x.result.passed).length);
+ for(const x of items){
+  const a=el(main,'section','','panel'),t=x.plan.test,r=x.result;
+  label(a,x.firm+' · '+x.state+' · '+x.parent);
+  el(a,'h2',x.plan.hypothesis);
+  const kind={economics:'Stressed net · simulation only',collections:'Reported net on original award',supply:'Free paper units · '+t.key}[t.kind];
+  const amount=n=>t.kind==='supply'?n:usd(n);
+  el(a,'p',kind+' · target '+amount(t.target)+(r?' · observed '+amount(r.value)+' · '+(r.passed?'met':'below target'):' · no result'));
+  if(r&&t.kind==='economics')el(a,'p','Base case '+usd(r.base_net)+' · stressed sales '+r.stressed_units+' · break-even units '+(r.breakeven_units??'unreachable'));
+  if(!r)el(a,'p',(x.error?x.error+' · ':'')+'Deadline '+when(x.expires));
+  const more=el(a,'details');el(more,'summary',x.plan.roles.length+' specialist assignments and test inputs');
+  for(const role of x.plan.roles)el(more,'p',role);
+  el(more,'p',JSON.stringify(t));
+  if(x.report){label(a,'Team report');el(a,'p',x.report)}
+ }
+ const box=el(main,'section','','panel');el(box,'h2','Model comparisons');
+ el(box,'p','An owner can compare a new model against the current one on two synthetic cases. A test consumes up to four calls and cannot replace a production model.');
+ for(const c of data.comparisons||[]){
+  label(box,c.provider+' · '+when(c.stamp));
+  for(const [name,results] of Object.entries(c.report.cases)){
+   el(box,'p',name+' · '+results.map((r,i)=>'Case '+(i+1)+(r.valid?' · simulated net '+usd(r.simulated_net)+' · forecast error '+usd(r.absolute_error):' · invalid decision')).join(' / '));
+  }
+ }
 }
 
 function exchange(){
@@ -309,7 +342,7 @@ function exchange(){
 }
 
 let tabs={};
-if(data.exchange)tabs['Market']=exchange;
+if(data.exchange){tabs['Market']=exchange;tabs['Experiments']=experiments}
 if(data.cadence)tabs["Cadence"]=cadence;
 if(data.inventory)tabs['Resources']=resources;
 if(data.subscriptions)tabs['Subscriptions']=subscriptions;

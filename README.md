@@ -6,7 +6,7 @@ A private, local experiment in organizing three frontier models around one owner
 
 ## Open market
 
-[Enable the exchange](MARKET.md) to run with an empty portfolio or a mix of existing and agent-founded ventures. Three independent bids compete for a work slot. Enterprises publish offers and needs, collaborate across rounds and request investments. The Market tab separates reported results from proposed expansion. Private data stays in the owner ledger.
+[Enable the exchange](MARKET.md) to run with an empty portfolio or a mix of existing and agent-founded ventures. Three independent bids compete for a work slot. Enterprises publish offers and needs, collaborate across rounds and request investments. The Market tab separates reported results from proposed expansion. Private data stays in the owner ledger. Winning ventures can [recruit a follow-up team and test a hypothesis](MARKET.md#what-happens-after-a-win). You can also [compare a candidate model](MARKET.md#compare-a-candidate-model) before changing production selectors.
 
 ## Control the schedule and protect personal capacity
 

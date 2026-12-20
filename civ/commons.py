@@ -65,7 +65,7 @@ def pulse(db, now, interval):
         if db.paused(c):
             return False
         if c.execute(
-            "SELECT 1 FROM events WHERE status='working' OR (status='queued' AND due<=?)",
+            "SELECT 1 FROM events WHERE status='working' OR (status='queued' AND due<=? AND substr(id,1,4)!='lab_')",
             (now,),
         ).fetchone():
             return False

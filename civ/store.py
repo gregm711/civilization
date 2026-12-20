@@ -10,7 +10,7 @@ from pathlib import Path
 from .council import ARMS, costs, encode, validate
 from .models import SEATS
 from .commons import search
-from . import inventory, evolution, fleet, cadence, market
+from . import inventory, evolution, fleet, cadence, market, lab, compare
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS policy(version INTEGER PRIMARY KEY, spec TEXT NOT NULL);
@@ -54,6 +54,8 @@ class Ledger:
                 + fleet.SCHEMA
                 + cadence.SCHEMA
                 + market.SCHEMA
+                + lab.SCHEMA
+                + compare.SCHEMA
             )
 
     @contextmanager
@@ -87,7 +89,7 @@ class Ledger:
             not isinstance(event, dict)
             or not isinstance(event.get("id"), str)
             or set(event) != set("id signal options limits".split())
-            or event["id"].startswith("pulse_")
+            or event["id"].startswith(("pulse_", "lab_", "compare_"))
         ):
             raise ValueError(
                 "expected id, signal, options and limits with a non-reserved id"
@@ -233,6 +235,28 @@ class Ledger:
                 and p["arm"] == "civilization"
                 and cadence.kind(c, row["id"]) in ("explore", "signal", "urgent")
             )
+            experiment = cadence.kind(c, row["id"]) == "experiment"
+            if experiment:
+                if not market.enabled(c) or p["arm"] != "civilization":
+                    return
+                try:
+                    size = lab.prepare(c, event, now)
+                except ValueError:
+                    c.execute(
+                        "UPDATE events SET status='cancelled',error='inactive experiment' WHERE id=?",
+                        (row["id"],),
+                    )
+                    c.execute(
+                        "UPDATE experiments SET state='withdrawn' WHERE child=?",
+                        (row["id"],),
+                    )
+                    return
+                if not size:
+                    return
+                layout = market.seats(snapshot, used, p, lead, size)
+                if not layout:
+                    return
+                event["lab"]["seats"] = layout
             if exchange:
                 layout = market.seats(snapshot, used, p, lead)
                 if not layout:
@@ -240,7 +264,7 @@ class Ledger:
                 market.open_book(c, event, p, available, layout)
 
             def need(seat):
-                if exchange:
+                if exchange or experiment:
                     return layout.count(seat)
                 if p["arm"] == "solo":
                     return 4 if SEATS[lead] == seat else 0
@@ -284,6 +308,14 @@ class Ledger:
             )
 
     def check(self, c, job, now):
+        if (
+            "lab" in job["event"]
+            and c.execute(
+                "SELECT 1 FROM events WHERE id=? AND status='released'",
+                (job["event"]["lab"]["parent"],),
+            ).fetchone()
+        ):
+            raise RuntimeError("parent released")
         if (
             self.paused(c)
             or evolution.state(c) != job["method"]
@@ -334,6 +366,8 @@ class Ledger:
             )
             if "exchange" in job["event"]:
                 market.commit(c, job["event"]["id"], record, now)
+            if "lab" in job["event"]:
+                lab.finish(c, job["event"], record, now)
             record["next_revision"] = evolution.advance(
                 c, job["event"]["id"], record["decision"], now
             )
@@ -355,8 +389,8 @@ class Ledger:
                 ),
             )
             c.execute(
-                "UPDATE events SET status='decided',lease=NULL WHERE lease=?",
-                (job["key"],),
+                "UPDATE events SET status=?,lease=NULL WHERE lease=?",
+                ("released" if "lab" in job["event"] else "decided", job["key"]),
             )
 
     def fail(self, job, reason):
@@ -367,6 +401,8 @@ class Ledger:
             )
 
     def retry(self, event):
+        if event.startswith("compare_"):
+            raise ValueError("start a new model comparison")
         with self.db() as c:
             if not c.execute(
                 "UPDATE events SET status='queued',error=NULL WHERE status='failed' AND id=?",
@@ -385,6 +421,8 @@ class Ledger:
         ):
             raise ValueError("invalid evidence")
         with self.db() as c:
+            if event.startswith(("lab_", "compare_")):
+                raise ValueError("settle the original award")
             if not c.execute(
                 "SELECT 1 FROM decisions WHERE event=?", (event,)
             ).fetchone():
@@ -416,6 +454,12 @@ class Ledger:
                 paused=self.paused(c),
                 inventory=inventory.current(c, int(time.time())),
                 exchange=market.snapshot(c),
+                comparisons=[
+                    dict(row) | {"report": json.loads(row["report"])}
+                    for row in c.execute(
+                        "SELECT * FROM model_checks ORDER BY stamp DESC LIMIT 10"
+                    )
+                ],
                 cadence=cadence.summary(c, int(time.time()), p),
                 subscriptions=fleet.status(c, int(time.time())),
                 evolution=evolution.state(c),

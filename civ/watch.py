@@ -1,6 +1,6 @@
 """Local scheduler. A wake does not imply a model call."""
 
-from . import cadence, market
+from . import cadence, market, lab
 from .commons import pulse
 from .worker import step
 import time
@@ -111,6 +111,7 @@ def tick(db, refresh, after, monitor=None, clock=lambda: int(time.time()), run=s
             if not db.paused(c):
                 cadence.remember(c, "market_news", now, seq)
     pulse(db, now, 86400)
+    lab.schedule(db, now)
     with db.db() as c:
         if db.paused(c):
             return "paused"

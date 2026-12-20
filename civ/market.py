@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from .council import RULES, costs, encode, validate, words
 from .models import SEATS
-from . import fleet
+from . import fleet, lab
 from .evolution import METHODS
 
 SCHEMA = """
@@ -151,15 +151,21 @@ def snapshot(c):
         dict(r)
         for r in c.execute("SELECT * FROM market_news ORDER BY seq DESC LIMIT 10")
     ]
-    return dict(firms=firms, requests=requests, news=news, supply=SUPPLY)
+    return dict(
+        firms=firms,
+        requests=requests,
+        news=news,
+        supply=SUPPLY,
+        experiments=lab.history(c),
+    )
 
 
-def seats(snapshot, used, p, lead):
-    """Reserve exactly four calls, spreading across independent eligible providers."""
+def seats(snapshot, used, p, lead, size=4):
+    """Reserve a bounded team, spreading across independent eligible providers."""
     order = SEATS[lead:] + SEATS[:lead]
     counts = {s: 0 for s in order}
     layout = []
-    for _ in range(4):
+    for _ in range(size):
         for s in sorted(order, key=counts.get):
             if counts[s] + used.get(s, 0) >= p["daily_per_seat"]:
                 continue
@@ -194,6 +200,13 @@ def open_book(c, event, p, available, layout):
     event["exchange"] = dict(
         seats=layout,
         record_count=len(data["firms"]),
+        experiments=[
+            {k: x[k] for k in ("firm", "state", "parent", "result")}
+            | dict(
+                hypothesis=x["plan"]["hypothesis"], artifact=(x["report"] or "")[:400]
+            )
+            for x in data["experiments"][:6]
+        ],
         firms=window,
         news=data["news"],
         leader=leader["id"] if leader else None,
@@ -372,6 +385,7 @@ def trade(job, brain, charge):
         chair,
         common
         + CLEAR
+        + lab.GUIDE
         + "\nAvailable methods: "
         + encode(list(METHODS))
         + "\nApply method: "
@@ -465,6 +479,8 @@ def commit(c, event, record, now):
                 (k,),
             )
             d["request"] = None
+        if state == "active":
+            lab.propose(c, event, k, d, now)
         if d.get("request"):
             c.execute(
                 "INSERT INTO petitions VALUES(?,?,?,'pending','')",

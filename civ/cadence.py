@@ -74,7 +74,23 @@ def counts(c, now, p):
     ).fetchone()
     day_cap = min(p["daily_calls"], 4 * limits["day"])
     week_cap = 4 * limits["week"]
+    # Short teams consume one round while preserving exact call counts.
+    today_rounds, week_rounds = c.execute(
+        "SELECT count(DISTINCT CASE WHEN stamp>=? THEN lease END),count(DISTINCT lease) FROM usage WHERE stamp>=?",
+        (day, week),
+    ).fetchone()
     return dict(
+        rounds_available=max(
+            0,
+            min(
+                limits["day"] - today_rounds,
+                limits["week"] - week_rounds,
+                (day_cap - b) // 4,
+                (week_cap - a) // 4,
+            ),
+        ),
+        today_rounds=today_rounds,
+        this_week_rounds=week_rounds,
         **limits,
         day_cap=day_cap,
         week_cap=week_cap,
@@ -141,12 +157,15 @@ def kind(c, event):
 
 
 def first(c, now):
+    from .market import enabled
+
+    allow_team = bool(enabled(c) and (config(c) or {}).get("explore"))
     return c.execute(
         """SELECT e.* FROM events e LEFT JOIN agenda a ON e.id=a.event
-      WHERE e.status='queued' AND e.due<=?
+      WHERE e.status='queued' AND e.due<=? AND (? OR coalesce(a.kind,'')!='experiment')
       ORDER BY CASE WHEN a.kind='urgent' THEN 0 WHEN substr(e.id,1,6)='pulse_' THEN 3
-        WHEN a.kind='signal' THEN 2 ELSE 1 END,e.due,e.rowid LIMIT 1""",
-        (now,),
+        WHEN a.kind='experiment' THEN 4 WHEN a.kind='signal' THEN 2 ELSE 1 END,e.due,e.rowid LIMIT 1""",
+        (now, allow_team),
     ).fetchone()
 
 
@@ -154,18 +173,27 @@ def gate(c, now, p, lane):
     s = counts(c, now, p)
     if not s:
         return None
-    if s["remaining"] < 4:
+    available_rounds = s["rounds_available"]
+    if available_rounds < 1:
         return "daily or weekly call ceiling"
     if s["keep"] == 100 or s["share"] == 0:
         return "all capacity protected"
+    if lane == "experiment":
+        if not s["explore"] or available_rounds < 2:
+            return "holding final round for urgent or owner work"
+        if c.execute(
+            "SELECT 1 FROM usage u JOIN agenda a ON a.event=u.event WHERE a.kind='experiment' AND u.stamp>=?",
+            (now - now % DAY,),
+        ).fetchone():
+            return "one experiment per day"
     if lane == "explore":
         if not s["explore"]:
             return "signals only"
-        if s["remaining"] < 12:
+        if available_rounds < 3:
             return "holding two rounds for new evidence"
         if now < initiative(c, now)[0]:
             return "exploration cooldown"
-    if lane == "signal" and s["remaining"] < 8 and s["day_cap"] >= 8:
+    if lane == "signal" and available_rounds < 2 and s["day_cap"] >= 8:
         return "holding final round for urgent or owner work"
     return None
 

@@ -50,6 +50,10 @@ def main():
         "path", type=Path, nargs="?", default=Path(".state/report.html")
     )
     cmds.add_parser("inventory")
+    c = cmds.add_parser("compare-model")
+    c.add_argument("provider", choices=SEATS)
+    c.add_argument("candidate")
+    c.add_argument("--subscriptions", action="store_true", required=True)
     cmds.add_parser("market").add_argument(
         "action", choices=("on", "off", "show"), nargs="?", default="show"
     )
@@ -89,7 +93,11 @@ def main():
         demo()
         return
     db = Ledger(a.db)
-    if a.cmd in ("market", "list-business", "review-request", "market-news"):
+    if a.cmd == "compare-model":
+        from . import compare
+
+        print(json.dumps(compare.run(db, a.provider, a.candidate), indent=2))
+    elif a.cmd in ("market", "list-business", "review-request", "market-news"):
         from . import market
 
         if a.cmd == "market-news":

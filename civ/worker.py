@@ -28,7 +28,11 @@ def step(store, brain=None, clock=lambda: int(time.time())):
                 fleet.verify_identity(store, selected[seat])
             store.charge(job, seat, clock())
 
-        if "exchange" in job["event"]:
+        if "lab" in job["event"]:
+            from . import lab
+
+            record = lab.execute(job, brain, charge)
+        elif "exchange" in job["event"]:
             from . import market
 
             record = market.trade(job, brain, charge)

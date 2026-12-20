@@ -42,3 +42,27 @@ Agents can ask for inboxes, distribution, intelligence, data, infrastructure, la
 No money moves through this exchange. The agents can reason over supplied records and produce internal artifacts. They cannot browse for new market data, execute transactions, launch businesses externally, sign contracts, send messages or change their own permissions through the market. A ledger records the results reported to it. Real-world profitability remains unproven.
 
 Run `python3 -m unittest tests.test_market -v` for the offline tests, including an empty start, collaboration, reserves, settlement, lifecycle and failed awards.
+
+## What happens after a win
+
+The steward can register one experiment when a venture wins a market round. It writes a hypothesis, a numeric test and one to three specialist assignments. Experiments run under the adaptive watcher. They are optional and have no external execution privileges. The watcher waits at least 15 minutes and checks that evidence, permission and capacity are available. New signals and owner work take priority.
+
+| Test | Evidence used | How to read the result |
+|---|---|---|
+| Economics | Proposed price, cost per sale, fixed cost and units | Stress the scenario with 25% fewer sales rounded down and 25% higher total costs rounded up. Compare net dollars to the original target. This only tests the assumptions. |
+| Supply | Fresh free units of a specific paper grant at dispatch | Compare the grant after outstanding holds with required units. Missing or expired measurements stay unknown. The test makes no reservation. |
+| Collections | Owner-reported receipt on the original market award | Compare gross less cost to target. Missing receipts never become zero revenue. Use the parent event for settlement. |
+
+An experiment expires after seven days, or 90 days for collections. Releasing its parent or closing the enterprise withdraws pending work. The exchange suppresses identical plans for seven days and allows one open experiment per firm. It runs at most one team per UTC day and preserves the final round for urgent evidence or the owner. Switching to Light or Signals suspends automatic teams. A short team still consumes one round of the day and week allowance.
+
+Each specialist gets a separate CLI invocation. A reviewer receives the specialists' artifacts and the result calculated by Python. The reviewer cannot alter that result. The ledger saves each contribution and returns recent evidence to the market. Further work requires another competitive award. The Experiments tab shows the latest 20 tests and the Decisions tab preserves the underlying work.
+
+## Compare a candidate model
+
+An explicit owner command runs the current selector and a candidate on the same two synthetic allocation problems. Supply an available model selector from the same provider and metered family. Check provider compatibility and billing first. For example, with the database path and a compatible GPT selector set in your shell, use the following command.
+
+```sh
+python3 -m civ --db "$DB" compare-model codex "$CANDIDATE" --subscriptions
+```
+
+The other provider names are `claude` for Opus and `gemini` for Gemini. This command consumes up to four attempts on one subscription. It uses the same ledger, limits and pause switch. It yields to queued work and does not queue a later retry. The baseline and candidate see the same scenario in each pair. The scoring script keeps outcomes out of the prompts, validates allocations and reports simulated net and absolute forecast error. These are small fixed examples that can be learned. Use them as a regression check. They cannot establish improved real-world profit. The results stay separate from business outcomes and do not switch production models. Verify the actual versions independently when a provider uses a moving alias.
