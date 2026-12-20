@@ -247,13 +247,25 @@ class MarketTests(unittest.TestCase):
         self.assertEqual(self.run_trade(Mock(allocation={}))["arm"], "civilization")
 
     def test_unavailable_provider_and_single_profile_cap(self):
+        from civ import allocation
+
         p = example("mandate")
-        self.assertEqual(
-            market.seats(None, {"claude": 6, "gemini": 6}, p, 0), ["codex"] * 4
-        )
-        self.assertIsNone(
-            market.seats(None, {"claude": 6, "gemini": 6, "codex": 3}, p, 0)
-        )
+        with self.db.db() as c:
+            plan = allocation.plan(
+                c, {"id": "fixture"}, None, {"claude": 6, "gemini": 6}, p, 0, self.now
+            )
+            self.assertEqual(plan["seats"], ["codex"] * 4)
+            self.assertIsNone(
+                allocation.plan(
+                    c,
+                    {"id": "fixture"},
+                    None,
+                    {"claude": 6, "gemini": 6, "codex": 3},
+                    p,
+                    0,
+                    self.now,
+                )
+            )
 
     def test_legacy_blocker_does_not_stop_exchange(self):
         for k in ("one", "two"):

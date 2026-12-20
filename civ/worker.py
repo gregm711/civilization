@@ -23,19 +23,32 @@ def step(store, brain=None, clock=lambda: int(time.time())):
                     verify(s)
             brain = Subscription(profiles=selected)
 
-        def charge(seat):
+        def charge(seat, slot=None):
             if selected:
                 fleet.verify_identity(store, selected[seat])
-            store.charge(job, seat, clock())
+            store.charge(job, seat, clock(), slot)
+
+        def invoke(seat, slot, prompt):
+            try:
+                charge(seat, slot)
+            except (TypeError, AttributeError, ValueError) as e:
+                raise RuntimeError("allocation check failed") from e
+            started = time.monotonic()
+            try:
+                return brain(seat, prompt)
+            finally:
+                job.setdefault("seconds", {})[str(slot)] = round(
+                    time.monotonic() - started, 3
+                )
 
         if "lab" in job["event"]:
             from . import lab
 
-            record = lab.execute(job, brain, charge)
+            record = lab.execute(job, invoke)
         elif "exchange" in job["event"]:
             from . import market
 
-            record = market.trade(job, brain, charge)
+            record = market.trade(job, invoke)
         else:
             record = deliberate(
                 job["event"],

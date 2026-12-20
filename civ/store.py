@@ -10,7 +10,7 @@ from pathlib import Path
 from .council import ARMS, costs, encode, validate
 from .models import SEATS
 from .commons import search
-from . import inventory, evolution, fleet, cadence, market, lab, compare
+from . import inventory, evolution, fleet, cadence, market, lab, compare, allocation
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS policy(version INTEGER PRIMARY KEY, spec TEXT NOT NULL);
@@ -56,6 +56,7 @@ class Ledger:
                 + market.SCHEMA
                 + lab.SCHEMA
                 + compare.SCHEMA
+                + allocation.SCHEMA
             )
 
     @contextmanager
@@ -253,15 +254,25 @@ class Ledger:
                     return
                 if not size:
                     return
-                layout = market.seats(snapshot, used, p, lead, size)
-                if not layout:
+            plan = None
+            stock_evidence = {}
+            if exchange or experiment:
+                plan = allocation.plan(c, event, snapshot, used, p, lead, now)
+                if not plan:
                     return
-                event["lab"]["seats"] = layout
-            if exchange:
-                layout = market.seats(snapshot, used, p, lead)
-                if not layout:
-                    return
-                market.open_book(c, event, p, available, layout)
+                layout = plan["seats"]
+                if exchange:
+                    market.open_book(c, event, p, available, layout)
+                    stock_evidence = {
+                        key: s
+                        for key, s in allocation.stats(c, now).items()
+                        if key[0].startswith("stock:")
+                    }
+                    event["exchange"]["evidence"] = dict(
+                        allocation.brief(c, now), mode=plan["mode"]
+                    )
+                else:
+                    event["lab"]["seats"] = layout
 
             def need(seat):
                 if exchange or experiment:
@@ -276,7 +287,11 @@ class Ledger:
                 return
             routes = {}
             if snapshot:
-                routes = fleet.route(snapshot, {s: need(s) for s in SEATS})
+                routes = (
+                    plan["routes"]
+                    if plan
+                    else fleet.route(snapshot, {s: need(s) for s in SEATS})
+                )
                 if not routes:
                     return
                 event["subscriptions"] = fleet.public(snapshot)
@@ -296,6 +311,8 @@ class Ledger:
                 event["process_trial"] = dict(trial)
             return dict(
                 key=key,
+                plan=plan,
+                stock_evidence=stock_evidence,
                 routes=routes,
                 reading=snapshot["seq"] if snapshot else None,
                 event=event,
@@ -327,7 +344,7 @@ class Ledger:
         ):
             raise RuntimeError("lease or policy changed")
 
-    def charge(self, job, seat, now):
+    def charge(self, job, seat, now, slot=None):
         with self.db() as c:
             self.check(c, job, now)
             day = now - now % 86400
@@ -350,6 +367,7 @@ class Ledger:
             ):
                 raise RuntimeError("quota exhausted")
             fleet.charge(c, job, seat, now)
+            allocation.charge(c, job, seat, now, slot)
             c.execute(
                 "INSERT INTO usage VALUES(?,?,?,?)",
                 (job["event"]["id"], seat, now, job["key"]),
@@ -368,6 +386,7 @@ class Ledger:
                 market.commit(c, job["event"]["id"], record, now)
             if "lab" in job["event"]:
                 lab.finish(c, job["event"], record, now)
+            allocation.finish(c, job, record, now)
             record["next_revision"] = evolution.advance(
                 c, job["event"]["id"], record["decision"], now
             )
@@ -395,6 +414,10 @@ class Ledger:
 
     def fail(self, job, reason):
         with self.db() as c:
+            c.execute(
+                "UPDATE allocations SET state='incomplete' WHERE lease=? AND state='started'",
+                (job["key"],),
+            )
             c.execute(
                 "UPDATE events SET status='failed',lease=NULL,error=? WHERE lease=?",
                 (reason, job["key"]),
@@ -454,6 +477,7 @@ class Ledger:
                 paused=self.paused(c),
                 inventory=inventory.current(c, int(time.time())),
                 exchange=market.snapshot(c),
+                allocation=allocation.summary(c, int(time.time())),
                 comparisons=[
                     dict(row) | {"report": json.loads(row["report"])}
                     for row in c.execute(

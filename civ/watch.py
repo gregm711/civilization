@@ -1,6 +1,6 @@
 """Local scheduler. A wake does not imply a model call."""
 
-from . import cadence, market, lab
+from . import cadence, market, lab, allocation
 from .commons import pulse
 from .worker import step
 import time
@@ -120,6 +120,8 @@ def tick(db, refresh, after, monitor=None, clock=lambda: int(time.time()), run=s
             return "waiting for evidence"
         reason = cadence.gate(c, now, db.current(c)[1], cadence.kind(c, row["id"]))
         if reason:
+            if market.enabled(c):
+                allocation.gap(c, row["id"], "owner budget", reason, 4, now)
             return reason
         _, retry = cadence.last(c, "retry")
         if retry and retry["at"] > now and row["id"] == retry["id"]:

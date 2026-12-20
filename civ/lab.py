@@ -260,7 +260,7 @@ def prepare(c, event, now):
     return len(plan["roles"]) + 1
 
 
-def execute(job, brain, charge):
+def execute(job, invoke):
     packet = job["event"]["lab"]
     order = packet["seats"]
     base = RULES + "\nOwner objective and constraints: " + job["policy"]["goal"] + "\n"
@@ -268,9 +268,9 @@ def execute(job, brain, charge):
 
     def work(i):
         seat = order[i]
-        charge(seat)
-        reply = brain(
+        reply = invoke(
             seat,
+            i,
             base
             + """Independently perform the assigned internal task. Build an artifact or falsify the hypothesis.
 Return JSON {"work":"usable output","risk":"one failure mode","need":"missing evidence"}. No external actions.\nAssignment: """
@@ -295,10 +295,10 @@ Return JSON {"work":"usable output","risk":"one failure mode","need":"missing ev
     with ThreadPoolExecutor(len(order) - 1) as pool:
         board = list(pool.map(work, range(len(order) - 1)))
     seat = order[-1]
-    charge(seat)
     result = packet["result"]
-    report = brain(
+    report = invoke(
         seat,
+        len(order) - 1,
         base
         + """Review the independent artifacts against the recorded result. State limitations.
 Produce a usable combined artifact. Passing a scenario is no proof of demand. No spending, authority or recursive follow-up.

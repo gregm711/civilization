@@ -6,8 +6,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from .council import RULES, costs, encode, validate, words
-from .models import SEATS
-from . import fleet, lab
+from . import lab, allocation
 from .evolution import METHODS
 
 SCHEMA = """
@@ -160,25 +159,6 @@ def snapshot(c):
     )
 
 
-def seats(snapshot, used, p, lead, size=4):
-    """Reserve a bounded team, spreading across independent eligible providers."""
-    order = SEATS[lead:] + SEATS[:lead]
-    counts = {s: 0 for s in order}
-    layout = []
-    for _ in range(size):
-        for s in sorted(order, key=counts.get):
-            if counts[s] + used.get(s, 0) >= p["daily_per_seat"]:
-                continue
-            if snapshot and not fleet.route(snapshot, {s: counts[s] + 1}):
-                continue
-            counts[s] += 1
-            layout.append(s)
-            break
-        else:
-            return None
-    return layout
-
-
 def open_book(c, event, p, available, layout):
     data = snapshot(c)
     active = [f for f in data["firms"] if f["status"] not in ("closed", "merged")]
@@ -281,18 +261,23 @@ def proposal(b, known):
 
 def check_request(req):
     words(req, "category term basis alternative stop")
+    allocation.request_details(req)
     if (
-        set(req) != set("category term basis alternative stop quantity max_usd".split())
+        set(req) - {"comparison"}
+        != set("category term basis alternative stop quantity max_usd".split())
         or req["category"] not in SUPPLY
         or any(
-            type(req.get(k)) is not int or not 1 <= req[k] <= 10**8
+            type(req.get(k)) is not int
+            or not (0 if k == "max_usd" and "comparison" in req else 1)
+            <= req[k]
+            <= 10**8
             for k in ("quantity", "max_usd")
         )
     ):
         raise ValueError("invalid expansion request")
 
 
-def trade(job, brain, charge):
+def trade(job, invoke):
     event = job["event"]
     book = event["exchange"]
     known = {f["id"]: f for f in book["firms"]}
@@ -329,12 +314,19 @@ def trade(job, brain, charge):
             )
         if i == 2:
             task += " Match a published need with a capability, recruit a partner, compete with a better solution, or independently open a new market."
-        charge(seat)
         try:
-            b = brain(seat, common + task + "\n" + BID + "\nRecords: " + packet)
+            b = invoke(
+                seat,
+                i,
+                common + task + "\n" + BID + allocation.GUIDE + "\nRecords: " + packet,
+            )
             opt = proposal(b, known)
             if i == 0 and (
-                b["firm"] in known or opt["cash"] or opt["hours"] or opt["resources"]
+                b["firm"] in known
+                or opt["cash"]
+                or opt["hours"]
+                or opt["resources"]
+                or b.get("substitutes")
             ):
                 raise ValueError("independent entry must start without grants")
             return dict(id=i + 1, seat=seat, bid=b, option=opt)
@@ -353,6 +345,7 @@ def trade(job, brain, charge):
         board = list(pool.map(submit, range(3)))
     event["options"] = {}
     eligible = {}
+    shortages = []
     for row in board:
         if "bid" not in row:
             continue
@@ -360,9 +353,11 @@ def trade(job, brain, charge):
         key = "bid" + str(row["id"])
         opt = row.pop("option")
         b["allocation"] = {}
+        b.pop("selected_stock", None)
         if b["action"] == "pass":
             continue
         try:
+            allocation.stock(b, opt, event, shortages, job["stock_evidence"])
             if opt["resources"] and "inventory" not in event:
                 raise ValueError("no grants")
             sample = dict(event, options={key: opt})
@@ -380,18 +375,21 @@ def trade(job, brain, charge):
         event["options"] = {"wait": dict(cap=0, cash=0, hours=0)}
     validate(event)
     chair = order[3]
-    charge(chair)
-    d = brain(
+    d = invoke(
         chair,
+        3,
         common
         + CLEAR
         + lab.GUIDE
+        + allocation.INVEST
         + "\nAvailable methods: "
         + encode(list(METHODS))
         + "\nApply method: "
         + METHODS[job["method"]["method"]]
         + "\nRecords: "
         + context
+        + "\nCurrent observed constraints: "
+        + encode(shortages)
         + "\nEligible ids: "
         + encode(list(eligible))
         + "\nBoard: "
@@ -415,11 +413,13 @@ def trade(job, brain, charge):
         use=sorted(set(d["use"] + ([winner] if winner else []))),
     )
     if not winner:
-        d.update(forecast=0, request=None)
+        d.update(forecast=0)
     if d.get("request") is not None:
         check_request(d["request"])
     return dict(
         arm="market",
+        shortages=shortages,
+        purpose=selected.get("purpose", "general") if selected else "general",
         chair=chair,
         board=board,
         decision=d,
@@ -481,8 +481,15 @@ def commit(c, event, record, now):
             d["request"] = None
         if state == "active":
             lab.propose(c, event, k, d, now)
-        if d.get("request"):
+    if d.get("request"):
+        firm = record["board"][d["winner"] - 1]["bid"]["firm"] if d["winner"] else "all"
+        terms = encode(d["request"])
+        if not c.execute(
+            "SELECT 1 FROM petitions WHERE terms=? AND state IN ('pending','investigate')",
+            (terms,),
+        ).fetchone():
             c.execute(
-                "INSERT INTO petitions VALUES(?,?,?,'pending','')",
-                (event, k, encode(d["request"])),
+                "INSERT INTO petitions VALUES(?,?,?,'pending','')", (event, firm, terms)
             )
+        else:
+            d["request_hold"] = "Identical open request"

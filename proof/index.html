@@ -274,6 +274,45 @@ function cadence(){
  el(tips,'p','On the Mac, open Budget.command in the Life civilization folder. Pause.command stops new calls. Resume.command keeps the existing limits. This dashboard is a snapshot.');
 }
 
+function allocation(){
+ const a=data.allocation, modes={use:'Use current evidence',explore:'Explore alternatives',challenge:'Challenge the usual team'};
+ const lead=el(main,'section','','panel feature');
+ label(lead,'Allocation · '+modes[a.next_mode]+' next');
+ el(lead,'h2',a.latest.length?'Why this team?':'Learning starts with the next round');
+ el(lead,'p','Eligible resources compete by task. The allocator considers past results, uncertainty, available capacity and reset times. Seven rounds in ten favor current evidence, two explore and one tests a less familiar combination.');
+ const profiles=data.subscriptions?.profiles||[];
+ const g=el(main,'section','','grid');
+ for(const [provider,key] of Object.entries(a.models)){
+  const rows=profiles.filter(p=>p.provider===provider),p=el(g,'article');label(p,provider);el(p,'h3',key.split(':').at(-1));
+  el(p,'p',rows.filter(x=>!x.issue).length+' of '+rows.length+' profiles ready');
+  for(const r of rows)el(p,'p',r.alias+' · '+(r.issue||('margin '+r.headroom+' points'))+' · '+r.calls+' calls today');
+ }
+ const last=el(main,'section','','panel');el(last,'h2','Recent assignments');
+ if(!a.latest.length)el(last,'p','Previous council rounds have no comparable role history. No performance ratings have been inferred from them.');
+ for(const [i,x] of a.latest.entries()){
+  const t=el(last,'details');t.open=i===0;
+  el(t,'summary',x.event+' · '+modes[x.mode]+' · '+x.alternatives+' feasible teams');
+  for(const s of x.estimates){
+   label(t,s.task);el(t,'p',s.resource+' · '+s.samples+' prior assignments · estimated quality '+(s.quality*100).toFixed(1)+' / 100 · scarcity '+s.scarcity.toFixed(2));
+  }
+ }
+ const metrics=el(main,'section','','panel');el(metrics,'h2','Evidence by resource and task');
+ el(metrics,'p','Last 90 days. A score of 50 is the neutral starting point. Reported outcomes can involve several resources. Count each receipt once in the ledger.');
+ for(const r of a.performance){
+  const d=el(metrics,'details');el(d,'summary',r.task+' · '+r.resource+' · '+r.n+' assignments');
+  el(d,'p',(r.quality*100).toFixed(1)+' / 100 · '+r.reviews+' owner ratings · '+r.failures+' failed · '+r.positive+' positive of '+r.settled+' linked settlements');
+ }
+ const limits=el(main,'section','','panel');el(limits,'h2','Where capacity fell short');
+ el(limits,'p','Distinct events by constraint over 30 days. A task can hit more than one constraint. Covered work and owner limits alone do not justify a purchase.');
+ if(!a.pressure.length)label(limits,'No recorded constraints yet');
+ for(const r of a.pressure){label(limits,r.resource);el(limits,'p',r.reason+' · '+r.events+' events')}
+ const trials=el(main,'section','','panel');el(trials,'h2','Changes and measured returns');
+ el(trials,'p','Proposals appear in Market. Measured comparisons track incremental benefit against an alternative and stay separate from receipts.');
+ for(const r of a.trials){label(trials,r.event+' · '+(r.terms.comparison?.resource||r.terms.category));el(trials,'p',usd(r.incremental_net)+' after '+usd(r.cost)+' cost · '+r.evidence+(r.projected_net==null?'':' · projected '+usd(r.projected_net)+' · difference '+usd(r.vs_projection)))}
+ const u=el(trials,'details');el(u,'summary','Assignment IDs for owner feedback');
+ for(const r of a.recent)el(u,'p','#'+r.id+' · '+r.event+' · '+r.task+' · '+r.resource+' × '+r.units+' · '+r.state+(r.seconds==null?'':' · '+r.seconds+'s')+(r.quality==null?'':' · rated '+r.quality));
+}
+
 function experiments(){
  const m=data.exchange,items=m.experiments;
  const intro=el(main,'section','','panel feature');label(intro,'Funded experiments · internal only');
@@ -322,6 +361,11 @@ function exchange(){
  for(const r of [...p,...m.requests.filter(r=>r.state!=='pending')]){
   const t=r.terms,a=el(q,'details');a.open=r.state==='pending';
   el(a,'summary',r.firm+' · '+r.state+' · '+t.quantity+' × '+t.category+' · '+usd(t.max_usd)+' total ceiling');
+  if(t.comparison){
+   const x=t.comparison;label(a,x.change+' · '+x.resource);
+   el(a,'p','Estimated incremental net at full cost · low '+usd(x.low-t.max_usd)+' · base '+usd(x.base-t.max_usd)+' · high '+usd(x.high-t.max_usd));
+   el(a,'p','Trial measurement · '+x.measure);
+  }
   label(a,r.event);for(const k of ['term','basis','alternative','stop']){label(a,k);el(a,'p',t[k])}if(r.reason)el(a,'p',r.reason);
  }
  const supply=el(q,'details');el(supply,'summary','What can expand with owner approval?');
@@ -342,7 +386,7 @@ function exchange(){
 }
 
 let tabs={};
-if(data.exchange){tabs['Market']=exchange;tabs['Experiments']=experiments}
+if(data.exchange){tabs['Market']=exchange;if(data.allocation)tabs['Allocation']=allocation;tabs['Experiments']=experiments}
 if(data.cadence)tabs["Cadence"]=cadence;
 if(data.inventory)tabs['Resources']=resources;
 if(data.subscriptions)tabs['Subscriptions']=subscriptions;

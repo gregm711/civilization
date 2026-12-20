@@ -50,6 +50,16 @@ def main():
         "path", type=Path, nargs="?", default=Path(".state/report.html")
     )
     cmds.add_parser("inventory")
+    cmds.add_parser("allocation")
+    c = cmds.add_parser("assess")
+    c.add_argument("allocation", type=int)
+    c.add_argument("quality", type=int)
+    c.add_argument("evidence")
+    c = cmds.add_parser("measure-change")
+    c.add_argument("event")
+    c.add_argument("benefit", type=int)
+    c.add_argument("cost", type=int)
+    c.add_argument("evidence")
     c = cmds.add_parser("compare-model")
     c.add_argument("provider", choices=SEATS)
     c.add_argument("candidate")
@@ -93,7 +103,15 @@ def main():
         demo()
         return
     db = Ledger(a.db)
-    if a.cmd == "compare-model":
+    if a.cmd in ("allocation", "assess", "measure-change"):
+        from . import allocation
+
+        if a.cmd == "assess":
+            allocation.review(db, a.allocation, a.quality, a.evidence)
+        elif a.cmd == "measure-change":
+            allocation.evaluate(db, a.event, a.benefit, a.cost, a.evidence)
+        print(json.dumps(db.snapshot()["allocation"], indent=2))
+    elif a.cmd == "compare-model":
         from . import compare
 
         print(json.dumps(compare.run(db, a.provider, a.candidate), indent=2))
