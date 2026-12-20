@@ -4,6 +4,7 @@ import json
 import math
 from concurrent.futures import ThreadPoolExecutor
 from .council import RULES, encode, words
+from .models import MODELS
 
 DAY = 86400
 SCHEMA = """
@@ -23,9 +24,54 @@ Use exactly one of these tests. USD integers, units and targets are whole number
   Test fresh free paper units >= target at the next check. No new reservation.
 {"kind":"collections","target":1}
   Wait for owner-reported net USD for this exact parent award. Missing evidence is unknown.
+{"kind":"capability","skill":"extraction","task":"...","cases":[{"input":"...","answer":"..."}],"forecast":40,"target":80}
+  Pick one skill from extraction, reasoning, coding, classification, calculation or other.
+  If feasibility is uncertain, predict percent correct and set a useful threshold. Write 3-5 distinct,
+  challenging synthetic cases representative of the buyer's task, at least two different short exact answers.
+  No sensitive data. First specialist solves blind, seeing only task and inputs. Keep the key out of both.
+  Use additional roles to challenge the key or task realism. Small synthetic tests only inform the next bid.
 Example "experiment":{"hypothesis":"...","roles":["build a useful prototype specification","find a counterexample"],"test":{"kind":"collections","target":100}}
 No speculative busywork. Skip if already tested without new evidence. No external actions or new permissions.
 """
+
+
+def normalize(text):
+    return " ".join(text.casefold().split())
+
+
+def validate_probe(t):
+    def short(s, n):
+        return isinstance(s, str) and 0 < len(s.strip()) and len(s) <= n
+
+    if (
+        set(t) != {"kind", "skill", "task", "cases", "forecast", "target"}
+        or t["skill"]
+        not in (
+            "extraction",
+            "reasoning",
+            "coding",
+            "classification",
+            "calculation",
+            "other",
+        )
+        or not short(t["task"], 400)
+        or type(t["forecast"]) is not int
+        or not 0 <= t["forecast"] <= 100
+        or type(t["target"]) is not int
+        or not 1 <= t["target"] <= 100
+        or not isinstance(t["cases"], list)
+        or not 3 <= len(t["cases"]) <= 5
+        or not all(
+            isinstance(x, dict)
+            and set(x) == {"input", "answer"}
+            and short(x["input"], 350)
+            and short(x["answer"], 80)
+            for x in t["cases"]
+        )
+        or len({normalize(x["input"]) for x in t["cases"]}) != len(t["cases"])
+        or len({normalize(x["answer"]) for x in t["cases"]}) < 2
+    ):
+        raise ValueError("invalid capability test")
 
 
 def valid(plan):
@@ -44,6 +90,8 @@ def valid(plan):
     t = plan["test"]
     if not isinstance(t, dict):
         raise ValueError("missing test")
+    if t.get("kind") == "capability":
+        return validate_probe(t)
     numeric = {
         "economics": {"price", "variable", "fixed", "units", "target"},
         "supply": {"target"},
@@ -102,6 +150,14 @@ def propose(c, parent, firm, decision, now):
 def measure(c, r, stock):
     t = json.loads(r["plan"])["test"]
     kind = t["kind"]
+    if kind == "capability":
+        return dict(
+            kind=kind,
+            target=t["target"],
+            forecast=t["forecast"],
+            skill=t["skill"],
+            basis="Exact match on synthetic cases with a model-authored key",
+        )
     details = {}
     if kind == "economics":
         p, v, f, n = (t[k] for k in ("price", "variable", "fixed", "units"))
@@ -266,8 +322,61 @@ def execute(job, invoke):
     base = RULES + "\nOwner objective and constraints: " + job["policy"]["goal"] + "\n"
     context = encode({k: v for k, v in packet.items() if k not in ("result", "seats")})
 
+    if job["event"].get("frontier"):
+        from . import frontier
+
+        base += (
+            frontier.RULES
+            + "\nPublic evidence: "
+            + encode(job["event"]["frontier"])
+            + "\n"
+        )
+
+    test = packet["plan"]["test"]
+    result = packet["result"]
+
     def work(i):
         seat = order[i]
+        if i == 0 and test["kind"] == "capability":
+            cases = test["cases"]
+            reply = invoke(
+                seat,
+                i,
+                RULES
+                + '\nBlind task. Solve each input in order. Return {"answers":["short answer",...]} without explanation.\n'
+                + encode(dict(task=test["task"], inputs=[x["input"] for x in cases])),
+            )
+            answers = reply.get("answers") if isinstance(reply, dict) else None
+            if (
+                not isinstance(answers, list)
+                or len(answers) != len(cases)
+                or not all(isinstance(a, str) and len(a) <= 200 for a in answers)
+            ):
+                raise ValueError("invalid blind answers")
+            correct = sum(
+                normalize(a) == normalize(x["answer"]) for a, x in zip(answers, cases)
+            )
+            value = round(100 * correct / len(cases), 2)
+            result.update(
+                value=value,
+                correct=correct,
+                total=len(cases),
+                model=MODELS[seat],
+                gap_points=round(value - test["forecast"], 2),
+                passed=value >= test["target"],
+            )
+            return dict(
+                id=1,
+                seat=seat,
+                bid=dict(
+                    venture=packet["firm"],
+                    case="Blind task",
+                    offer=encode(answers),
+                    need="Check relevance and answer key",
+                    stop="Ambiguous or unrealistic test",
+                    allocation={},
+                ),
+            )
         reply = invoke(
             seat,
             i,
@@ -295,12 +404,12 @@ Return JSON {"work":"usable output","risk":"one failure mode","need":"missing ev
     with ThreadPoolExecutor(len(order) - 1) as pool:
         board = list(pool.map(work, range(len(order) - 1)))
     seat = order[-1]
-    result = packet["result"]
     report = invoke(
         seat,
         len(order) - 1,
         base
         + """Review the independent artifacts against the recorded result. State limitations.
+For a blind task check the key and realism. Report any ambiguity and avoid generalizing from this sample.
 Produce a usable combined artifact. Passing a scenario is no proof of demand. No spending, authority or recursive follow-up.
 Return JSON {"work":"deliverable","lesson":"lesson","next":"specific outside evidence or stop","stop":"failure condition","use":[1]}.
 Cite only worker ids actually used.\nRecords: """

@@ -10,7 +10,17 @@ from pathlib import Path
 from .council import ARMS, costs, encode, validate
 from .models import SEATS
 from .commons import search
-from . import inventory, evolution, fleet, cadence, market, lab, compare, allocation
+from . import (
+    inventory,
+    evolution,
+    fleet,
+    cadence,
+    market,
+    lab,
+    compare,
+    allocation,
+    frontier,
+)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS policy(version INTEGER PRIMARY KEY, spec TEXT NOT NULL);
@@ -57,6 +67,7 @@ class Ledger:
                 + lab.SCHEMA
                 + compare.SCHEMA
                 + allocation.SCHEMA
+                + frontier.SCHEMA
             )
 
     @contextmanager
@@ -205,6 +216,9 @@ class Ledger:
                 return
             event = json.loads(row["body"])
             inventory_revision = inventory.prepare(c, event, now)
+            updates = frontier.packet(c, now)
+            if updates:
+                event["frontier"] = updates
             method = evolution.state(c)
             if method["enabled"] or method["version"]:
                 event["method"] = method
@@ -263,6 +277,10 @@ class Ledger:
                 layout = plan["seats"]
                 if exchange:
                     market.open_book(c, event, p, available, layout)
+                    if updates:
+                        event["exchange"]["prior_bets"] = frontier.revisit(
+                            c, now, updates["records"]
+                        )
                     stock_evidence = {
                         key: s
                         for key, s in allocation.stats(c, now).items()
@@ -384,6 +402,7 @@ class Ledger:
             )
             if "exchange" in job["event"]:
                 market.commit(c, job["event"]["id"], record, now)
+                frontier.capture(c, job["event"], record, now)
             if "lab" in job["event"]:
                 lab.finish(c, job["event"], record, now)
             allocation.finish(c, job, record, now)
@@ -478,6 +497,7 @@ class Ledger:
                 inventory=inventory.current(c, int(time.time())),
                 exchange=market.snapshot(c),
                 allocation=allocation.summary(c, int(time.time())),
+                frontier=frontier.snapshot(c, int(time.time())),
                 comparisons=[
                     dict(row) | {"report": json.loads(row["report"])}
                     for row in c.execute(

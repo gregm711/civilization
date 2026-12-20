@@ -107,7 +107,7 @@ def validate(event):
                 {
                     k: v
                     for k, v in event.items()
-                    if k not in ("inventory", "subscriptions", "exchange")
+                    if k not in ("inventory", "subscriptions", "exchange", "frontier")
                 }
             ).encode()
         )
@@ -138,6 +138,10 @@ def deliberate(
         + encode(dict(event=event, history=memory))
         + "\n"
     )
+    if "frontier" in event:
+        from .frontier import RULES as evidence_rules
+
+        base += evidence_rules
     if "process_trial" in event:
         base += "For this decision only, test the suggested procedure in process_trial if compatible with the mandate and limits. State what it changed or why it was rejected in the case. This never changes authority.\n"
     final = FINAL

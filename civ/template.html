@@ -313,6 +313,58 @@ function allocation(){
  for(const r of a.recent)el(u,'p','#'+r.id+' · '+r.event+' · '+r.task+' · '+r.resource+' × '+r.units+' · '+r.state+(r.seconds==null?'':' · '+r.seconds+'s')+(r.quality==null?'':' · rated '+r.quality));
 }
 
+function frontier(){
+ const f=data.frontier,live=f.benchmarks.filter(x=>x.current);
+ const a=el(main,'section','','panel feature');label(a,'Public evidence · six-hour checks');
+ el(a,'h2','What became feasible?');
+ el(a,'p','Compare dated results with old assumptions. A benchmark can suggest a new business. Test the hard part on the models available here and check whether a buyer will pay.');
+ const g=el(main,'section','','grid');
+ card(g,'Feeds available',f.sources.filter(x=>x.current).length+' / '+f.sources.length);
+ card(g,'Recent benchmarks',live.length);
+ card(g,'Reports in the last 30 days',f.stories.length);
+ const b=el(main,'section','','panel');el(b,'h2','Ideas to revisit');
+ if(!f.bets.length)el(b,'p','No source-linked bids yet. The next market round can save a new idea here even if another venture wins.');
+ for(const x of f.bets){
+  const d=el(b,'details');el(d,'summary',x.venture+' · '+(x.selected?'selected':'unfunded'));
+  label(d,x.title+' · '+x.date);
+  const current=live.find(i=>i.id===x.source&&i.unit===x.unit);
+  if(current&&current.value!==x.observed)el(d,'p','Changed since this bid · '+x.observed+' → '+current.value+' '+x.unit+' in '+current.date);
+  el(d,'p',x.assumption);
+  for(const [k,s] of [['now','Test today'],['future','If capabilities improve'],['trigger','Reconsider when']]){
+   label(d,s);el(d,'p',x[k]);
+  }
+ }
+ const m=el(main,'section','','panel');el(m,'h2','Singularity Index');
+ el(m,'p','Dates refer to observations. Results may involve different models, tools and budgets. A perfect score can mean the test has run out of room.');
+ function metric(parent,x){
+  const line=el(parent,'div','','flex');el(line,'h3',x.title);
+  const unit=x.unit==='%'?'%':' '+x.unit;
+  el(line,'span',x.value+unit+' · '+x.date,'tag');
+  if(x.previous!=null)el(parent,'p','From '+x.previous+unit+' in '+x.previous_date);
+ }
+ for(const x of live)metric(m,x);
+ const older=f.benchmarks.filter(x=>!x.current);
+ if(older.length){
+  const d=el(m,'details');el(d,'summary','Older series excluded from decisions · '+older.length);
+  for(const x of older)metric(d,x);
+ }
+ const n=el(main,'section','','panel');el(n,'h2','Research and releases');
+ function link(parent,title,url){
+  const a=el(parent,'a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+ }
+ for(const x of f.stories){
+  const d=el(n,'details');el(d,'summary',x.source+' · '+x.date+' · '+x.title);
+  if(x.summary)el(d,'p',x.summary);
+  link(d,'Read original',x.url);
+ }
+ const s=el(main,'section','','panel');el(s,'h2','Source checks');
+ el(s,'p','Failed checks retry after an hour. A feed drops out of decisions after 48 hours without a successful check.');
+ for(const x of f.sources){
+  const line=el(s,'div','','flex');link(line,x.name,x.url);
+  el(line,'p',(x.as_of?'Last success '+when(x.as_of):'Waiting for first result')+(x.error?' · '+x.error:'')+(x.current?'':' · excluded'));
+ }
+}
+
 function experiments(){
  const m=data.exchange,items=m.experiments;
  const intro=el(main,'section','','panel feature');label(intro,'Funded experiments · internal only');
@@ -326,9 +378,10 @@ function experiments(){
   const a=el(main,'section','','panel'),t=x.plan.test,r=x.result;
   label(a,x.firm+' · '+x.state+' · '+x.parent);
   el(a,'h2',x.plan.hypothesis);
-  const kind={economics:'Stressed net · simulation only',collections:'Reported net on original award',supply:'Free paper units · '+t.key}[t.kind];
-  const amount=n=>t.kind==='supply'?n:usd(n);
+  const kind={capability:'Blind synthetic test · predicted '+t.forecast+'%',economics:'Stressed net · simulation only',collections:'Reported net on original award',supply:'Free paper units · '+t.key}[t.kind];
+  const amount=n=>t.kind==='capability'?n+'%':t.kind==='supply'?n:usd(n);
   el(a,'p',kind+' · target '+amount(t.target)+(r?' · observed '+amount(r.value)+' · '+(r.passed?'met':'below target'):' · no result'));
+  if(r&&t.kind==='capability')el(a,'p',r.model+' · '+r.correct+' of '+r.total+' correct · '+(r.gap_points>0?'+':'')+r.gap_points+' percentage points vs forecast. '+r.basis+'.');
   if(r&&t.kind==='economics')el(a,'p','Base case '+usd(r.base_net)+' · stressed sales '+r.stressed_units+' · break-even units '+(r.breakeven_units??'unreachable'));
   if(!r)el(a,'p',(x.error?x.error+' · ':'')+'Deadline '+when(x.expires));
   const more=el(a,'details');el(more,'summary',x.plan.roles.length+' specialist assignments and test inputs');
@@ -387,6 +440,7 @@ function exchange(){
 
 let tabs={};
 if(data.exchange){tabs['Market']=exchange;if(data.allocation)tabs['Allocation']=allocation;tabs['Experiments']=experiments}
+if(data.frontier)tabs['Frontier']=frontier;
 if(data.cadence)tabs["Cadence"]=cadence;
 if(data.inventory)tabs['Resources']=resources;
 if(data.subscriptions)tabs['Subscriptions']=subscriptions;

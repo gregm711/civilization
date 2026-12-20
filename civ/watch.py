@@ -1,6 +1,6 @@
 """Local scheduler. A wake does not imply a model call."""
 
-from . import cadence, market, lab, allocation
+from . import cadence, market, lab, allocation, frontier
 from .commons import pulse
 from .worker import step
 import time
@@ -82,6 +82,7 @@ def tick(db, refresh, after, monitor=None, clock=lambda: int(time.time()), run=s
         poll = monitor is not None and now - last >= 900
         if poll:
             cadence.remember(c, "monitor_attempt", now, True)
+    frontier.poll(db, now)
     if poll:
         try:
             observed = monitor()

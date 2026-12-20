@@ -8,6 +8,10 @@ A private, local experiment in organizing three frontier models around one owner
 
 [Enable the exchange](MARKET.md) to run with an empty portfolio or a mix of existing and agent-founded ventures. Three independent bids compete for a work slot. Enterprises publish offers and needs, collaborate across rounds and request investments. The Market tab separates reported results from proposed expansion. Private data stays in the owner ledger. Winning ventures can [recruit a follow-up team and test a hypothesis](MARKET.md#what-happens-after-a-win). You can also [compare a candidate model](MARKET.md#compare-a-candidate-model) before changing production selectors.
 
+## Test capability assumptions
+
+[Frontier](FRONTIER.md) refreshes dated benchmarks, announcements and research for market rounds. Founders can challenge old assumptions, preserve ideas for later review and compare a forecast with a blind synthetic test. Use `python3 -m civ frontier on` on an initialized ledger to enable public reads.
+
 ## Allocate resources and evaluate investments
 
 The [allocation guide](ALLOCATION.md) explains how the market learns from assignments, selects model teams and interchangeable resources, and requests changes. The Allocation tab tracks constraints and compares measured trial results with projections.

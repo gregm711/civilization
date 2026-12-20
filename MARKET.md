@@ -51,6 +51,7 @@ The steward can register one experiment when a venture wins a market round. It w
 |---|---|---|
 | Economics | Proposed price, cost per sale, fixed cost and units | Stress the scenario with 25% fewer sales rounded down and 25% higher total costs rounded up. Compare net dollars to the original target. This only tests the assumptions. |
 | Supply | Fresh free units of a specific paper grant at dispatch | Compare the grant after outstanding holds with required units. Missing or expired measurements stay unknown. The test makes no reservation. |
+| [Capability](FRONTIER.md) | Three to five synthetic cases with a precommitted key | Compare a blind model's exact-match percentage with the forecast and minimum useful score. |
 | Collections | Owner-reported receipt on the original market award | Compare gross less cost to target. Missing receipts never become zero revenue. Use the parent event for settlement. |
 
 An experiment expires after seven days, or 90 days for collections. Releasing its parent or closing the enterprise withdraws pending work. The exchange suppresses identical plans for seven days and allows one open experiment per firm. It runs at most one team per UTC day and preserves the final round for urgent evidence or the owner. Switching to Light or Signals suspends automatic teams. A short team still consumes one round of the day and week allowance.

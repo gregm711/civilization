@@ -47,9 +47,13 @@ def skill(text, default):
 
 def tasks(event):
     if "lab" in event:
+        plan = event["lab"]["plan"]
+        kind = plan["test"]["kind"]
         return [
-            "specialist/" + skill(role, event["lab"]["plan"]["test"]["kind"])
-            for role in event["lab"]["plan"]["roles"]
+            "specialist/capability"
+            if i == 0 and kind == "capability"
+            else "specialist/" + skill(role, kind)
+            for i, role in enumerate(plan["roles"])
         ] + ["review"]
     return ["found", "develop", "combine", "allocate"]
 

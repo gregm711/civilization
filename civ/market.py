@@ -6,7 +6,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from .council import RULES, costs, encode, validate, words
-from . import lab, allocation
+from . import lab, allocation, frontier
 from .evolution import METHODS
 
 SCHEMA = """
@@ -298,6 +298,9 @@ def trade(job, invoke):
         )
     )
 
+    if event.get("frontier"):
+        common += frontier.RULES
+
     def submit(i):
         seat = order[i]
         task = "Choose freely. You may start, help or compete with any enterprise."
@@ -306,6 +309,9 @@ def trade(job, invoke):
             # Blind entry keeps current sellers, methods and blocked projects from anchoring every bid.
             task = "Start a new business independently of any existing portfolio. Use zero paper resources for the first test."
             packet = "No customer facts supplied. Work from first principles. Label hypotheses."
+            if event.get("frontier"):
+                task += frontier.FOUNDER
+                packet += "\nPublic evidence: " + encode(event["frontier"])
         elif i == 1 and book["leader"]:
             task = (
                 "First investigate a further profitable step for "
@@ -380,6 +386,7 @@ def trade(job, invoke):
         3,
         common
         + CLEAR
+        + (frontier.STEWARD if event.get("frontier") else "")
         + lab.GUIDE
         + allocation.INVEST
         + "\nAvailable methods: "

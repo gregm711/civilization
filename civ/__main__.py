@@ -50,6 +50,9 @@ def main():
         "path", type=Path, nargs="?", default=Path(".state/report.html")
     )
     cmds.add_parser("inventory")
+    cmds.add_parser("frontier").add_argument(
+        "action", nargs="?", choices=("show", "on", "off", "refresh"), default="show"
+    )
     cmds.add_parser("allocation")
     c = cmds.add_parser("assess")
     c.add_argument("allocation", type=int)
@@ -103,7 +106,15 @@ def main():
         demo()
         return
     db = Ledger(a.db)
-    if a.cmd in ("allocation", "assess", "measure-change"):
+    if a.cmd == "frontier":
+        from . import frontier
+
+        if a.action in ("on", "off"):
+            frontier.control(db, a.action == "on")
+        if a.action in ("on", "refresh"):
+            frontier.poll(db, force=a.action == "refresh")
+        print(json.dumps(db.snapshot()["frontier"], indent=2))
+    elif a.cmd in ("allocation", "assess", "measure-change"):
         from . import allocation
 
         if a.cmd == "assess":
