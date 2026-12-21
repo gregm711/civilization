@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>Civilization · Business simulation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#162e26;font:15px/1.5 system-ui}main{max-width:1140px;margin:auto;padding:24px 5% 64px}
+header,.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid #cfdbd0}header b{font:600 22px Georgia}header span,small{font:600 11px/1.4 monospace;letter-spacing:1px;text-transform:uppercase;color:#4a675b}
+h1,h2,h3,p{margin:0}h1,h2,strong{font:normal 30px/1.15 Georgia;letter-spacing:-.6px}h1{font-size:clamp(37px,5vw,58px);margin:26px 0 10px}p{margin:7px 0 15px;color:#466257;max-width:800px}
+section,article{border:1px solid #dce3db;background:white;border-radius:14px;padding:22px;margin-top:16px;min-width:0;overflow-wrap:anywhere}
+.dark{color:white;background:#143d33}.dark p,.dark small{color:#c8dfd4}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+strong{display:block;margin:7px 0}.pill{padding:7px 12px;border-radius:8px;color:#214635;background:#dbefdf}
+select{border-radius:8px;padding:10px 14px;background:white;color:inherit;font:inherit;max-width:100%;border:1px solid #bbcbbd}
+#bars{height:138px;display:flex;align-items:flex-end;gap:4px;margin:20px 0 8px}.bar{display:flex;flex-direction:column-reverse;flex:1;background:#295448;border-radius:3px;overflow:hidden;height:100%}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+input{width:100%;accent-color:#c6e79b}.tick{font-size:12px;color:#d2e6db}
+details{border-top:1px solid #dce3da;padding:10px 0}summary{cursor:pointer;font-weight:600}
+table{width:100%;text-align:right;font-variant-numeric:tabular-nums;border-collapse:collapse}td,th{border-bottom:1px solid #dce3da;padding:10px 6px}th:first-child,td:first-child{text-align:left}.scroll{overflow-x:auto}
+.current{background:#e5f3e6}footer{color:#546e62;padding-top:22px;font-size:13px}
+@media(max-width:750px){.grid{grid-template-columns:1fr;gap:0}.dark .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}strong{font-size:24px}section,article{padding:15px}#bars{gap:2px}h2{font-size:25px}body{font-size:14px}}
+</style></head>
+<body><main>
+<header><b>✳ Civilization</b><span>Offline simulation · fictional USD</span></header>
+<h1>Can the businesses run themselves?</h1>
+<p>Two existing businesses and one new entrant compete for customers and delivery capacity. Demand changes halfway through 28 selling days. Four more days let open orders settle.</p>
+<div class="row"><label for="scenario">Replay a scenario</label><select id="scenario"></select></div>
+<section class="dark"><div id="totals" class="grid"></div><p id="limits"></p>
+<div class="row"><b>Daily offers by business</b><div id="legend" class="row"></div></div>
+<div id="bars"></div><div class="row tick"><span>Day 1</span><span>Demand shifts on day 15</span><span>Day 28</span></div>
+</section>
+<div id="firms" class="grid"></div>
+<section><div class="row"><h2 id="dayTitle"></h2><small>Explore the cash ledger</small></div>
+<input id="day" type="range" min="1" max="32" value="15" aria-label="Day of simulation">
+<p id="dayText"></p><div id="entries"></div></section>
+<section><h2>Where a human helps</h2><p id="humans"></p><div id="exceptions"></div></section>
+<section><h2>How often did it work?</h2><p>Each scenario faces the same 30 simulated demand sequences. The comparison uses fixed prices and rotates offers evenly across eligible firms. The detailed replay above uses the first sequence.</p>
+<div class="scroll"><table><thead><tr><th>Operating policy</th><th>Mean offers</th><th>Mean net</th><th>Difference</th><th>Wins / 30</th><th>Worst</th><th>Best</th></tr></thead><tbody id="results"></tbody></table></div>
+<p>Net is collections less refunds, delivery costs and $3 per offer. Human time, overhead, taxes and subscription fees are outside the scenario.</p></section>
+<section><h2>When should selling stop?</h2><p id="stop"></p><details><summary>See each paired result</summary><div id="comparison"></div></details></section>
+<footer>This proof uses scripted participants and simulated buyers. It makes no live calls, spends no real money and sends no messages. Results show how the rules behave under these assumptions. They do not predict business returns.</footer>
+</main><script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id);
+const put=(p,tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;p.append(x);return x};
+const clear=id=>{const p=$(id);p.replaceChildren();return p};
+const cash=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2,minimumFractionDigits:0});
+const colors={freight:'#76cbb7',catalog:'#e5b771',renewal:'#c4dafb'};
+const names=k=>data.services[k].name;
+const current=()=>data.runs[$('scenario').value];
+for(const k of Object.keys(data.runs))put($('scenario'),'option',k);
+for(const [k,c] of Object.entries(colors)){const v=put($('legend'),'div');put(v,'span','','key').style.background=c;put(v,'span',names(k))}
+$('stop').textContent='In a separate test at fixed prices, the original rule could stop selling while awaiting outcomes. Using only mature results for the stop decision won '+data.stop.wins+' of '+data.stop.runs.length+' new comparisons and added '+cash(data.stop.delta)+' on average. Recent activity still affected which offer went next.';
+for(const r of data.stop.runs)put($('comparison'),'div','Seed '+r.seed+' · Original '+cash(r.initial)+' · Revised '+cash(r.revised));
+function showDay(){
+ const r=current(),d=r.days[+$('day').value-1];
+ $('dayTitle').textContent='Day '+d.day+' · '+cash(d.cash)+' in cash';
+ $('dayText').textContent=d.offers+' offers · '+d.deliveries+' deliveries · '+cash(d.spent)+' spent · '+cash(d.collected)+' received after refunds';
+ const list=clear('entries');
+ const rows=r.log.filter(x=>x.day===d.day);
+ for(const x of rows){
+  let desc=x.action==='Offer'?'Offer at '+cash(x.price)+' · '+x.response:x.action;
+  const item=put(list,'div','','row');put(item,'span',names(x.firm)+' · '+desc);put(item,'small',(x.buyer||'launch')+'  '+cash(x.amount));
+ }
+ if(!rows.length)put(list,'p','No activity on this day.');
+}
+function render(){
+ const r=current(),l=r.limits,summary=clear('totals'),firms=clear('firms'),bars=clear('bars');
+ for(const [k,v] of [['Net cash gain',cash(r.net)],['Ending cash',cash(r.cash)],['Delivered',Object.values(r.firms).reduce((a,f)=>a+f.delivered,0)]]){
+ const a=put(summary,'div');put(a,'small',k);put(a,'strong',v)}
+ $('limits').textContent=cash(l.capital)+' starting cash · '+cash(l.floor)+' protected · '+cash(l.daily_spend)+' daily cap · '+l.contacts+' offers and '+l.deliveries+' deliveries per day';
+ for(const d of r.days.slice(0,28)){
+ const bar=put(bars,'div','','bar');bar.title='Day '+d.day+' · '+d.offers+' offers';bar.onclick=()=>{$('day').value=d.day;showDay()};
+ for(const [k,n] of Object.entries(d.allocation)){const block=put(bar,'div');block.style.height=n/12*100+'%';block.style.background=colors[k]}}
+ for(const [k,f] of Object.entries(r.firms)){
+ const a=put(firms,'article');a.style.borderTop='5px solid '+colors[k];put(a,'small',data.services[k].owner?'Existing business':'New entrant');put(a,'h3',names(k));put(a,'strong',r.started.includes(k)?cash(f.net)+' net':'Paused');
+ put(a,'p',f.offers+' offers · '+f.delivered+' delivered');
+ put(a,'p',cash(f.gross)+' collected · '+cash(f.refunds)+' refunded · '+cash(f.cost)+' costs');
+ const s=r.samples[k];if(s){const det=put(a,'details');put(det,'summary','Sample delivery');put(det,'p',data.services[k].product+'. Billed '+cash(s.invoice.billed)+' against '+cash(s.invoice.contract)+'. Variance '+cash(s.result.variance)+'. '+s.result.disposition+'.')}
+ }
+ const list=clear('exceptions');$('humans').textContent=r.exceptions.length+' unusual orders required a scope decision. '+r.minutes+' simulated human minutes used. Unanswered requests expire after two days. Other work continues.';
+ for(const x of r.exceptions){
+ const det=put(list,'details');put(det,'summary','Day '+x.opened+' · '+names(x.firm)+' · '+cash(x.price)+' · '+x.state);put(det,'p',x.buyer+' · '+x.question+' Five minutes requested by day '+x.expires+'.')}
+ const body=clear('results');
+ for(const [k,v] of Object.entries(data.summary)){
+ const row=put(body,'tr','',k===$('scenario').value?'current':'');
+ for(const n of [k,v.offers,cash(v.mean),cash(v.difference),v.ties===30?'Baseline':v.wins+' / 30',cash(v.low),cash(v.high)])put(row,'td',n)}
+ showDay();
+}
+$('scenario').onchange=render;$('day').oninput=showDay;render();
+</script></body></html>

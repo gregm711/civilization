@@ -4,6 +4,10 @@ A private, local experiment in organizing three frontier models around one owner
 
 **Paper mode.** The runtime allocates hypothetical capacity. It has read-only resource collectors. It can spend subscription quota, generate proposals and record outcomes supplied by the operator. It cannot establish demand or verify collections by itself.
 
+## Business operations proof
+
+[Open the interactive replay](proof/operations.html) locally. A separate [offline simulation](OPERATIONS.md) follows fictional ventures from market entry through sales, delivery, human exceptions and cash settlement. Run `python3 -m civ.operations` to regenerate it without a connected account. This command never starts the watcher.
+
 ## Open market
 
 [Enable the exchange](MARKET.md) to run with an empty portfolio or a mix of existing and agent-founded ventures. Three bids compete for a work slot. Enterprises publish offers and needs, collaborate across rounds and request investments. The Market tab separates reported results from proposed expansion. Private data stays in the owner ledger. Winning ventures can [recruit a follow-up team and test a hypothesis](MARKET.md#what-happens-after-a-win). You can also [compare a candidate model](MARKET.md#compare-a-candidate-model) before changing production selectors.
