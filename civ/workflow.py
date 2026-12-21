@@ -102,7 +102,7 @@ def select(event, branch):
 
 
 def execute(job, invoke, lookup):
-    from . import market, upgrades
+    from . import market, upgrades, portfolio
 
     event = job["event"]
     book = event["exchange"]
@@ -131,7 +131,7 @@ def execute(job, invoke, lookup):
         terminal = step["id"] not in intermediate
         instruction = ANSWER
         if terminal:
-            instruction += OUTPUT
+            instruction += OUTPUT + portfolio.GUIDE
             if book.get("programs", {}).get("accepting"):
                 instruction += upgrades.GUIDE
         response = invoke(
@@ -161,6 +161,7 @@ def execute(job, invoke, lookup):
         if terminal:
             for k in (
                 "actions",
+                "jobs",
                 "lesson",
                 "next",
                 "stop",

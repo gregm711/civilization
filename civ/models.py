@@ -135,7 +135,8 @@ class Subscription:
 
                 if seat != "codex":
                     raise ValueError("research requires Codex")
-                cmd[2:2] = desk.flags(research)
+                audit = Path(directory) / "samples.jsonl"
+                cmd[2:2] = desk.flags(research, audit)
                 prompt = prompt.replace(
                     "No files, tools, network or messages.", desk.NOTICE, 1
                 )
@@ -180,6 +181,11 @@ class Subscription:
                     seconds=round(time.monotonic() - start, 2),
                     input_chars=len(prompt),
                     output_chars=len(out),
+                    samples=[
+                        json.loads(line) for line in audit.read_text().splitlines()
+                    ]
+                    if research is not None and audit.exists()
+                    else [],
                 )
             )
             return parse(out)

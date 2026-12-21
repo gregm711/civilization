@@ -89,7 +89,7 @@ def current(c, now):
     previous = json.loads(previous[0]) if previous else {}
     held = dict(
         c.execute(
-            "SELECT resource,sum(units) FROM holds JOIN events ON holds.event=events.id WHERE status='decided' GROUP BY resource"
+            "SELECT resource,sum(units) FROM holds JOIN events ON holds.event=events.id WHERE status IN ('decided','working') GROUP BY resource"
         )
     )
     for name, r in rows.items():

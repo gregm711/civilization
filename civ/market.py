@@ -223,6 +223,9 @@ Publish a capability others can use and your own unmet need. Reuse other firms' 
 Choose run, pivot, merge, close or pass. Merge names another active firm in partner, otherwise partner may name a collaborator or be empty.
 For a proposed redesign of an owner firm, use run and explain the hypothesis in case. Only agent-founded firms can pivot, merge or close. This affects internal listings alone. Never abandon obligations.
 Ask only for available paper cash, hours and exact fresh free resource units for this step. Zero is normal.
+You may append "jobs":[{"firm":"same-slug","task":"one specific internal test","basis":"dated evidence or explicit hypothesis","value":20}].
+This optional independent zero-cost bid gets one future call if competitive even if you lose the immediate slot.
+Estimate risk-adjusted incremental USD value of this call versus waiting, never deal size. Use no shared target without a lock.
 Return JSON only, under 190 words. Each text field except partner is required.
 {"firm":"slug","venture":"name","action":"run","partner":"","case":"economics and test","offer":"capability","need":"request","stop":"stop rule","cash":0,"hours":0,"resources":{}}"""
 CLEAR = """Clear the market. Choose one feasible bid by numeric id or 0 to wait. Apply the current owner objective. Consider incremental risk-adjusted net cash,
@@ -279,8 +282,14 @@ def proposal(b, known):
 def check_request(req):
     words(req, "category term basis alternative stop")
     allocation.request_details(req)
+    if "team" in req and (
+        req["category"] != "labor"
+        or not isinstance(req["team"], dict)
+        or "comparison" not in req
+    ):
+        raise ValueError("team proposals require a labor comparison")
     if (
-        set(req) - {"comparison"}
+        set(req) - {"comparison", "team"}
         != set("category term basis alternative stop quantity max_usd".split())
         or req["category"] not in SUPPLY
         or any(
@@ -455,12 +464,15 @@ def trade(job, invoke, lookup=None):
             item = row.get("bid", {}).get("commons")
             if item and item["kind"] == "ask":
                 row["archive"] = lookup(item["body"])
+    from . import portfolio
+
     chair = order[3]
     d = invoke(
         chair,
         3,
         common
         + CLEAR
+        + portfolio.GUIDE
         + (frontier.STEWARD if event.get("frontier") else "")
         + lab.GUIDE
         + allocation.INVEST
@@ -568,6 +580,20 @@ def commit(c, event, record, now):
             d["request"] = None
         if state == "active" and record["arm"] == "market":
             lab.propose(c, event, k, d, now)
+    if d.get("request") and "team" in d["request"]:
+        from . import portfolio
+
+        current = json.loads(
+            c.execute(
+                "SELECT spec FROM policy ORDER BY version DESC LIMIT 1"
+            ).fetchone()[0]
+        )
+        try:
+            proposed = portfolio.team_change(current, d["request"]["team"])
+            d["team_preview"] = portfolio.summary(c, proposed)
+        except ValueError:
+            d["request_hold"] = "invalid team structure or protected owner ceiling"
+            d["request"] = None
     if d.get("request"):
         firm = record["board"][d["winner"] - 1]["bid"]["firm"] if d["winner"] else "all"
         terms = encode(d["request"])

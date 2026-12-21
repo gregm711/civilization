@@ -24,6 +24,8 @@ from . import (
     commons,
     treasury,
     desk,
+    portfolio,
+    trace,
     library,
     workflow,
 )
@@ -55,7 +57,8 @@ def policy_ok(p):
         if type(p.get(k)) is not int or not 0 <= p[k] <= 100000000:
             raise ValueError(k)
     treasury.validate(p)
-    if set(p) - {"funding"} != set(
+    portfolio.check_people(p)
+    if set(p) - {"funding", "people"} != set(
         "goal arm cash hours daily_calls daily_per_seat".split()
     ):
         raise ValueError("unexpected policy keys")
@@ -80,6 +83,8 @@ class Ledger:
                 + upgrades.SCHEMA
                 + commons.SCHEMA
                 + library.SCHEMA
+                + portfolio.SCHEMA
+                + trace.SCHEMA
             )
 
     @contextmanager
@@ -93,8 +98,9 @@ class Ledger:
         finally:
             c.close()
 
-    def set_policy(self, p):
+    def set_policy(self, p, reason="Owner policy update"):
         policy_ok(p)
+        commons.checked(dict(kind="note", body=reason, basis="owner policy"))
         with self.db() as c:
             prior = c.execute(
                 "SELECT spec FROM policy ORDER BY version DESC LIMIT 1"
@@ -127,7 +133,25 @@ class Ledger:
                         "Policy changed. Reconsider under current terms.",
                         int(time.time()),
                     )
-            c.execute("INSERT INTO policy(spec) VALUES(?)", (encode(p),))
+            version = c.execute(
+                "INSERT INTO policy(spec) VALUES(?)", (encode(p),)
+            ).lastrowid
+            c.execute(
+                "INSERT INTO changes VALUES(?,?,?)", (version, int(time.time()), reason)
+            )
+            if prior:
+                if (
+                    json.loads(prior[0])["goal"] == p["goal"]
+                    and p["arm"] == "civilization"
+                ):
+                    c.execute(
+                        "UPDATE work_items SET version=? WHERE event IN (SELECT id FROM events WHERE status='queued')",
+                        (version,),
+                    )
+                else:
+                    c.execute(
+                        "UPDATE events SET status='cancelled',error='objective changed' WHERE status='queued' AND id IN (SELECT event FROM work_items)"
+                    )
 
     def pause(self, action):
         with self.db() as c:
@@ -144,7 +168,7 @@ class Ledger:
             not isinstance(event, dict)
             or not isinstance(event.get("id"), str)
             or set(event) != set("id signal options limits".split())
-            or event["id"].startswith(("pulse_", "lab_", "compare_"))
+            or event["id"].startswith(("pulse_", "lab_", "compare_", "work_"))
         ):
             raise ValueError(
                 "expected id, signal, options and limits with a non-reserved id"
@@ -181,13 +205,21 @@ class Ledger:
 
     @staticmethod
     def outstanding(c):
-        return c.execute("""SELECT coalesce(sum(cash),0),coalesce(sum(hours),0) FROM decisions
-        JOIN events ON events.id=decisions.event WHERE events.status='decided'""").fetchone()
+        cash = c.execute("""SELECT coalesce(sum(cash),0) FROM decisions
+        JOIN events ON events.id=decisions.event WHERE events.status='decided'""").fetchone()[
+            0
+        ]
+        cash += c.execute(
+            """SELECT coalesce(sum(json_extract(price,'$.cash')),0) FROM work_items w JOIN events e ON w.event=e.id WHERE e.status='working'"""
+        ).fetchone()[0]
+        policy = Ledger.current(c)[1]
+        owner = portfolio.people(c, policy)["owner"]
+        return cash, policy["hours"] - owner["free"] // 60
 
     @staticmethod
     def history(c):
         # Latest work plus resolved experiments, even if a newer untested venture exists.
-        rows = c.execute("""SELECT event,payload,gross,cost,note,status FROM decisions LEFT JOIN receipts USING(event) JOIN events ON events.id=decisions.event
+        rows = c.execute("""SELECT seq,event,payload,gross,cost,note,status FROM decisions LEFT JOIN receipts USING(event) JOIN events ON events.id=decisions.event
         ORDER BY max(decisions.stamp,coalesce(receipts.stamp,0)) DESC,seq DESC LIMIT 6""")
         history = []
         for r in rows:
@@ -196,10 +228,13 @@ class Ledger:
             history.append(
                 dict(
                     source=r["event"],
+                    review=f"review/{r['seq']}",
                     status=r["status"],
                     steward=record["chair"],
                     venture=d["venture"][:180],
                     lesson=d["lesson"][:400],
+                    stop=d.get("stop", "")[:260],
+                    next=d.get("next", "")[:260],
                     proposal=d["amendment"][:300],
                     forecast=d["forecast"],
                     work=d["work"][:600],
@@ -240,7 +275,7 @@ class Ledger:
             proposal = json.loads(prior[0])["decision"]["amendment"]
             c.execute("INSERT INTO trials VALUES(?,?,?)", (target, source, proposal))
 
-    def claim(self, now):
+    def claim(self, now, *, batch=None):
         config = fleet.profiles(self)
         with self.db() as c:
             if self.paused(c):
@@ -250,9 +285,30 @@ class Ledger:
                 "UPDATE events SET status='failed',error='expired lease',lease=NULL WHERE status='working' AND until_ts<=?",
                 (now,),
             )
-            if c.execute("SELECT 1 FROM events WHERE status='working'").fetchone():
+            c.execute(
+                """UPDATE events SET status='cancelled',error='assignment expired' WHERE status='queued'
+              AND id IN (SELECT event FROM work_items WHERE created<=?)""",
+                (now - 7 * cadence.DAY,),
+            )
+            running = c.execute("""SELECT r.batch FROM events e LEFT JOIN dispatches r ON r.lease=e.lease
+                WHERE e.status='working' LIMIT 1""").fetchone()
+            if running and (
+                not running["batch"] or batch and batch != running["batch"]
+            ):
                 return
             row = cadence.first(c, now)
+            if row and cadence.kind(c, row["id"]) == "work":
+                return portfolio.claim(
+                    self,
+                    c,
+                    now,
+                    p,
+                    version,
+                    config,
+                    batch or (running and running["batch"]),
+                )
+            if running or batch:
+                return
             if not row or cadence.gate(c, now, p, cadence.kind(c, row["id"])):
                 return
             if cadence.config(c) and not config:
@@ -353,6 +409,7 @@ class Ledger:
                 if exchange:
                     market.open_book(c, event, allowed, available, layout, branch)
                     event["exchange"]["treasury"] = funds
+                    event["exchange"]["portfolio"] = portfolio.summary(c, p)
                     event["exchange"]["call_allowance"] = remaining
                     event["exchange"]["commons"] = commons.board(c, now, True)
                     if branch:
@@ -408,21 +465,25 @@ class Ledger:
             ).fetchone()
             if trial:
                 event["process_trial"] = dict(trial)
-            return dict(
-                key=key,
-                branch=branch,
-                generation=upgrades.generation(c) if branch else None,
-                plan=plan,
-                stock_evidence=stock_evidence,
-                routes=routes,
-                reading=snapshot["seq"] if snapshot else None,
-                event=event,
-                version=version,
-                policy=p,
-                memory=memory,
-                lead=lead,
-                inventory_revision=inventory_revision,
-                method=method,
+            return trace.capture(
+                c,
+                dict(
+                    key=key,
+                    branch=branch,
+                    generation=upgrades.generation(c) if branch else None,
+                    plan=plan,
+                    stock_evidence=stock_evidence,
+                    routes=routes,
+                    reading=snapshot["seq"] if snapshot else None,
+                    event=event,
+                    version=version,
+                    policy=p,
+                    memory=memory,
+                    lead=lead,
+                    inventory_revision=inventory_revision,
+                    method=method,
+                ),
+                now,
             )
 
     def check(self, c, job, now):
@@ -478,7 +539,24 @@ class Ledger:
     def finish(self, job, record, now):
         with self.db() as c:
             self.check(c, job, now)
+            work = bool(job.get("batch"))
+            if work:
+                # Remove this lease's temporary holds inside the same transaction that
+                # checks and installs its final commitment. Other leases stay visible.
+                c.execute("DELETE FROM holds WHERE event=?", (job["event"]["id"],))
+                c.execute(
+                    "UPDATE events SET status='finishing' WHERE lease=?", (job["key"],)
+                )
             spend = costs(job["event"], record["decision"]["allocation"])
+            if record["decision"]["allocation"]:
+                free = portfolio.people(c, job["policy"])
+                minutes = (
+                    job["event"]["price"]["total_minutes"]
+                    if work
+                    else {"owner": 60 * spend["hours"]}
+                )
+                if any(n > free[k]["free"] for k, n in minutes.items()):
+                    raise ValueError("human capacity changed")
             if (
                 spend["cash"]
                 > treasury.position(c, job["policy"], self.outstanding(c)[0])["free"]
@@ -493,9 +571,11 @@ class Ledger:
                 commons.capture(c, job["event"]["id"], record, now)
                 commons.acknowledge(c, job, record)
             if "exchange" in job["event"]:
+                portfolio.propose(c, job, record, now)
                 market.commit(c, job["event"]["id"], record, now)
-                frontier.capture(c, job["event"], record, now)
-                upgrades.finish(c, job, record, now)
+                if not work:
+                    frontier.capture(c, job["event"], record, now)
+                    upgrades.finish(c, job, record, now)
             if "lab" in job["event"]:
                 lab.finish(c, job["event"], record, now)
             allocation.finish(c, job, record, now)
@@ -506,7 +586,7 @@ class Ledger:
             )
             record["next_revision"] = (
                 None
-                if trial
+                if trial or work
                 else evolution.advance(c, job["event"]["id"], record["decision"], now)
             )
             record.update(
@@ -528,7 +608,13 @@ class Ledger:
             )
             c.execute(
                 "UPDATE events SET status=?,lease=NULL WHERE lease=?",
-                ("released" if "lab" in job["event"] else "decided", job["key"]),
+                (
+                    "released"
+                    if "lab" in job["event"]
+                    or (work and not record["decision"]["allocation"])
+                    else "decided",
+                    job["key"],
+                ),
             )
 
     def fail(self, job, reason):
@@ -610,6 +696,7 @@ class Ledger:
                 frontier=frontier.enabled(c),
                 sources=library.catalog(c),
                 codex_research=desk.catalog(self, p),
+                portfolio=portfolio.summary(c, p),
                 treasury=treasury.position(c, p, held[0]),
                 hours_free=max(0, p["hours"] - held[1]),
                 daily_calls=p["daily_calls"],
@@ -647,7 +734,7 @@ class Ledger:
                 commons=commons.board(c, int(time.time())),
                 revisions=rows("SELECT * FROM revisions ORDER BY version"),
                 reservations=rows(
-                    "SELECT holds.* FROM holds JOIN events ON events.id=holds.event WHERE status='decided'"
+                    "SELECT holds.* FROM holds JOIN events ON events.id=holds.event WHERE status IN ('decided','working')"
                 ),
                 treasury=treasury.position(c, p, self.outstanding(c)[0]),
                 outstanding=list(self.outstanding(c)),

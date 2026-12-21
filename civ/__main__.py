@@ -22,6 +22,8 @@ def main():
     for name in ("policy", "queue"):
         c = cmds.add_parser(name)
         c.add_argument("file", type=Path)
+        if name == "policy":
+            c.add_argument("--reason", default="Owner policy update")
         if name == "queue":
             c.add_argument("--due", type=int, default=0, help="UTC epoch seconds")
     for name in ("once", "watch", "pulse"):
@@ -37,6 +39,15 @@ def main():
             mode.add_argument(
                 "--pulse-hours", type=int, choices=range(1, 169), metavar="1..168"
             )
+    c = cmds.add_parser("trace")
+    c.add_argument("event")
+    c.add_argument("--blind", action="store_true")
+    cmds.add_parser("portfolio")
+    c = cmds.add_parser("log-time")
+    c.add_argument("event")
+    c.add_argument("person")
+    c.add_argument("minutes", type=int)
+    c.add_argument("reason")
     cmds.add_parser("access")
     cmds.add_parser("research").add_argument("query")
     docs = cmds.add_parser("library")
@@ -122,7 +133,17 @@ def main():
         demo()
         return
     db = Ledger(a.db)
-    if a.cmd == "library":
+    if a.cmd == "trace":
+        from . import trace
+
+        print(json.dumps(trace.read(db, a.event, a.blind), indent=2))
+    elif a.cmd in ("portfolio", "log-time"):
+        from . import portfolio
+
+        if a.cmd == "log-time":
+            portfolio.log_time(db, a.event, a.person, a.minutes, a.reason)
+        print(json.dumps(portfolio.audit(db), indent=2))
+    elif a.cmd == "library":
         from . import library
 
         if a.name or a.file or a.url is not None or a.remove:
@@ -212,7 +233,7 @@ def main():
                 evolution.control(c, a.action)
             print(json.dumps(evolution.state(c)))
     elif a.cmd == "policy":
-        db.set_policy(json.loads(a.file.read_text()))
+        db.set_policy(json.loads(a.file.read_text()), a.reason)
     elif a.cmd == "queue":
         print(
             "queued"

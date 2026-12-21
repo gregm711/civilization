@@ -228,3 +228,25 @@ class DeskTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 desk.apps(tool, {})
+
+    def test_sample_log_keeps_provenance_without_mail_contents(self):
+        audit = self.root / "reads"
+        args = dict(op="mail", source="team", q="sensitive inquiry")
+        msg = dict(
+            method="tools/call", params=dict(name="inspect_source", arguments=args)
+        )
+        with patch(
+            "civ.desk.apps",
+            return_value={"emails": [dict(id="abc", subject="private subject")]},
+        ):
+            result = desk.respond(self.d, msg, audit)
+        with patch("civ.desk.apps", side_effect=PermissionError):
+            desk.respond(self.d, msg, audit)
+        content = audit.read_text()
+        first, second = map(json.loads, content.splitlines())
+        self.assertIn(first["sample"], str(result))
+        self.assertEqual(first["source"], "team")
+        self.assertEqual(second["state"], "unavailable")
+        self.assertIsNone(second["sample"])
+        for text in ("sensitive inquiry", "private subject", "local-link"):
+            self.assertNotIn(text, content)

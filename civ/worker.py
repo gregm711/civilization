@@ -1,5 +1,5 @@
 import time
-from . import desk, fleet
+from . import desk, fleet, portfolio
 from .models import SEATS, Subscription, verify
 from .council import deliberate
 
@@ -10,6 +10,12 @@ def step(store, brain=None, clock=lambda: int(time.time())):
     job = store.claim(clock())
     if job is None:
         return None
+    if job.get("batch"):
+        return portfolio.run(store, job, brain, clock, perform)
+    return perform(store, job, brain, clock)
+
+
+def perform(store, job, brain, clock):
     try:
         p = job["policy"]
         research = None
@@ -20,6 +26,8 @@ def step(store, brain=None, clock=lambda: int(time.time())):
                 research = desk.config(store, p)
             if job["routes"]:
                 selected = fleet.selected(store, job["routes"])
+            elif job.get("batch"):
+                verify(job["plan"]["seats"][0])
             elif p["arm"] == "solo":
                 verify(SEATS[job["lead"]])
             else:
@@ -51,7 +59,7 @@ def step(store, brain=None, clock=lambda: int(time.time())):
                 if (
                     research
                     and seat == "codex"
-                    and (slot != 0 or "workflow" in job["event"])
+                    and (job.get("batch") or slot != 0 or "workflow" in job["event"])
                 ):
                     return client(seat, prompt, research=research)
                 return client(seat, prompt)
@@ -60,7 +68,9 @@ def step(store, brain=None, clock=lambda: int(time.time())):
                     time.monotonic() - started, 3
                 )
 
-        if "lab" in job["event"]:
+        if job.get("batch"):
+            record = portfolio.execute(job, invoke)
+        elif "lab" in job["event"]:
             from . import lab
 
             record = lab.execute(job, invoke)

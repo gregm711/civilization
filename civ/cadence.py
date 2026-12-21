@@ -76,7 +76,8 @@ def counts(c, now, p):
     week_cap = 4 * limits["week"]
     # Short teams consume one round while preserving exact call counts.
     today_rounds, week_rounds = c.execute(
-        "SELECT count(DISTINCT CASE WHEN stamp>=? THEN lease END),count(DISTINCT lease) FROM usage WHERE stamp>=?",
+        """SELECT count(DISTINCT CASE WHEN u.stamp>=? THEN coalesce(w.batch,u.lease) END),
+          count(DISTINCT coalesce(w.batch,u.lease)) FROM usage u LEFT JOIN dispatches w ON w.lease=u.lease WHERE u.stamp>=?""",
         (day, week),
     ).fetchone()
     return dict(
@@ -163,9 +164,15 @@ def first(c, now):
     return c.execute(
         """SELECT e.* FROM events e LEFT JOIN agenda a ON e.id=a.event
       WHERE e.status='queued' AND e.due<=? AND (? OR coalesce(a.kind,'')!='experiment')
+        AND (? OR coalesce(a.kind,'')!='work') AND NOT EXISTS (SELECT 1 FROM work_items w WHERE w.event=e.id AND w.created<=?)
       ORDER BY CASE WHEN a.kind='urgent' THEN 0 WHEN substr(e.id,1,6)='pulse_' THEN 3
-        WHEN a.kind='experiment' THEN 4 WHEN a.kind='signal' THEN 2 ELSE 1 END,e.due,e.rowid LIMIT 1""",
-        (now, allow_team),
+        WHEN a.kind='work' THEN 5 WHEN a.kind='experiment' THEN 4 WHEN a.kind='signal' THEN 2 ELSE 1 END,e.due,e.rowid LIMIT 1""",
+        (
+            now,
+            allow_team,
+            enabled(c) and (not config(c) or config(c)["explore"]),
+            now - 7 * DAY,
+        ),
     ).fetchone()
 
 
@@ -211,7 +218,7 @@ def gate(c, now, p, lane):
             return "holding remaining rounds for new evidence"
         if now < initiative(c, now)[0]:
             return "exploration cooldown"
-    if lane == "signal" and available_rounds < 2 and s["day_cap"] >= 8:
+    if lane in ("work", "signal") and available_rounds < 2 and s["day_cap"] >= 8:
         return "holding final round for urgent or owner work"
     return None
 

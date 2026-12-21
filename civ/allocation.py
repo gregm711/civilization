@@ -46,6 +46,8 @@ def skill(text, default):
 
 
 def tasks(event):
+    if "assignment" in event:
+        return ["work/" + skill(event["signal"], "general")]
     if "workflow" in event:
         return ["work/" + n["id"] for n in event["workflow"]["steps"]]
     if "lab" in event:

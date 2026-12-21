@@ -49,3 +49,5 @@ The Cadence tab shows the latest check, reason for waiting, attempts by priority
 ## Follow-up teams
 
 In market mode the adaptive watcher can use one discretionary round per UTC day for a registered experiment. Each team uses two to four calls, including the reviewer. Each started round counts toward the daily and weekly round ceilings even if it uses fewer calls or fails. Attempts remain separately metered. The scheduler checks for the actual team size before starting and preserves a final round for urgent or owner work. See [experiment rules](MARKET.md#what-happens-after-a-win).
+
+A [portfolio round](PORTFOLIO.md) groups up to four independently metered assignments. They share a round ID for daily and weekly ceilings. Each attempted call still debits its subscription and call allowance. Adaptive assignments require exploration enabled and preserve the urgent reserve.
