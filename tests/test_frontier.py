@@ -4,13 +4,57 @@ import json
 import unittest
 from unittest.mock import Mock
 
-from civ import frontier, lab
+from civ import commons, frontier, lab
 from tests import test_lab
 
 NOW = 1797840000
 
 
 def fixture(name):
+    if name == "Diffusion":
+        return json.dumps(
+            dict(
+                growth={
+                    "2023-01": {
+                        k: [["2026-11", n], ["2030-01", 999]]
+                        for n, k in enumerate(
+                            ("singularity", "diffusion", "adoption", "footprint"), 1
+                        )
+                    }
+                },
+                series=[
+                    dict(
+                        id="survey_" + str(i),
+                        title=f"Sector {i} usage",
+                        category="Business",
+                        freq="M",
+                        source="Survey",
+                        unit="% of firms",
+                        why="BUY EVERYTHING",
+                        notes="confident prediction",
+                        data=[
+                            ["2026-09", 20],
+                            ["2026-11", i],
+                            ["2026-12", False],
+                            ["2026-12", 200],
+                            ["2030-01", 50],
+                        ],
+                    )
+                    for i in range(6)
+                ]
+                + [
+                    dict(
+                        id="old",
+                        title="Old survey",
+                        category="Business",
+                        freq="Y",
+                        source="Survey",
+                        unit="% of firms",
+                        data=[["2022-12", 11]],
+                    )
+                ],
+            )
+        )
     if name == "Index":
         return (
             "const db="
@@ -116,7 +160,11 @@ class FrontierTests(unittest.TestCase):
         self.start()
         packet = self.packet()
         self.assertEqual(
-            [(x["id"], x["previous"]) for x in packet["records"]],
+            [
+                (x["id"], x["previous"])
+                for x in packet["records"]
+                if not x["id"].startswith("diffusion/")
+            ],
             [("score", 50), ("delta", None)],
         )
         self.assertEqual(len(packet["reports"]), 5)
@@ -124,26 +172,92 @@ class FrontierTests(unittest.TestCase):
         frontier.poll(self.db, self.now + 21599, reader)
         reader.assert_not_called()
         frontier.poll(self.db, self.now + 21600, reader)
-        self.assertEqual(reader.call_count, 6)
+        self.assertEqual(reader.call_count, len(frontier.FEEDS))
         with self.db.db() as c:
             self.assertEqual(
-                c.execute("SELECT count(*) FROM frontier_history").fetchone()[0], 6
+                c.execute("SELECT count(*) FROM frontier_history").fetchone()[0],
+                len(frontier.FEEDS),
             )
             self.assertEqual(c.execute("SELECT count(*) FROM usage").fetchone()[0], 0)
         self.now += 43200
         frontier.poll(self.db, self.now, lambda _: "bad feed")
         self.assertEqual(len(self.packet()["reports"]), 5)
         frontier.poll(self.db, self.now + 3599, reader)
-        self.assertEqual(reader.call_count, 6)
+        self.assertEqual(reader.call_count, len(frontier.FEEDS))
         self.now += 2 * frontier.DAY
-        self.assertEqual(len(self.packet()["unavailable"]), 6)
+        self.assertEqual(len(self.packet()["unavailable"]), len(frontier.FEEDS))
         self.assertFalse(self.packet()["records"] or self.packet()["reports"])
         self.db.pause(True)
         frontier.poll(self.db, self.now, reader, force=True)
-        self.assertEqual(reader.call_count, 6)
+        self.assertEqual(reader.call_count, len(frontier.FEEDS))
         self.db.pause(False)
         frontier.control(self.db, False)
         self.assertIsNone(self.packet())
+
+    def test_signals_are_optional_and_searchable(self):
+        self.start()
+
+        def sample():
+            return [
+                x
+                for x in self.packet()["records"]
+                if x["id"].startswith("diffusion/series/")
+            ]
+
+        first = sample()
+        self.assertEqual(len(first), 3)
+        self.assertTrue(
+            all(
+                x["previous"] == 20 and x["date"] == "2026-11" and x["value"] < 6
+                for x in first
+            )
+        )
+        self.assertNotIn("Old survey", str(self.packet()))
+        with self.db.db() as c:
+            self.assertEqual(len(commons.research(c, "Sector usage", 10)), 6)
+            self.assertIn("Old survey", str(commons.research(c, "old")))
+            self.assertEqual(
+                commons.research(c, "survey")[0]["source"], "diffusion/series/survey_0"
+            )
+        team = test_lab.Team()
+        result = self.tick(team)
+        self.assertEqual(result["decision"]["winner"], 2)
+        for prompt in team.prompts:
+            self.assertIn("diffusion/footprint", prompt)
+            self.assertIn("No response to a signal is required", prompt)
+            for excluded in (
+                "BUY EVERYTHING",
+                "confident prediction",
+                "6-18 months",
+                "most ambitious",
+                "2030-01",
+            ):
+                self.assertNotIn(excluded, prompt)
+        with self.db.db() as c:
+            self.assertFalse(frontier.revisit(c, self.now))
+        self.now += frontier.DAY
+        self.assertFalse({x["id"] for x in first} & {x["id"] for x in sample()})
+        frontier.control(self.db, False)
+        with self.db.db() as c:
+            self.assertFalse(commons.research(c, "Sector usage"))
+
+    def test_diffusion_failure_does_not_block_other_sources(self):
+        frontier.control(self.db, True)
+        frontier.poll(
+            self.db, self.now, lambda k: "{}" if k == "Diffusion" else fixture(k)
+        )
+        packet = self.packet()
+        self.assertEqual(packet["unavailable"], ["Diffusion"])
+        self.assertTrue(packet["records"])
+        self.assertTrue(packet["reports"])
+
+    def test_optional_signal_can_be_cited(self):
+        self.start()
+        self.tick(Trial("diffusion/adoption"))
+        with self.db.db() as c:
+            card = frontier.revisit(c, self.now)[0]
+        self.assertEqual((card["observed"], card["unit"]), (3, "× Jan 2023"))
+        self.assertFalse(card["selected"])
 
     def test_losing_bid_is_reconsidered_and_probe_is_blind(self):
         self.start()

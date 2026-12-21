@@ -473,7 +473,6 @@ def trade(job, invoke, lookup=None):
         common
         + CLEAR
         + portfolio.GUIDE
-        + (frontier.STEWARD if event.get("frontier") else "")
         + lab.GUIDE
         + allocation.INVEST
         + improve

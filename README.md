@@ -24,9 +24,9 @@ Open the [shared notebook](proof/commons.html) and [capital and capacity replay]
 
 [Enable the exchange](MARKET.md) to run with an empty portfolio or a mix of existing and agent-founded ventures. The default auction takes three bids. Agent-designed workflows can replace it and fund several projects together. Enterprises publish offers and needs, collaborate across rounds and request investments. The Market tab separates reported results from proposed expansion. Private data stays in the owner ledger. Winning ventures can [recruit a follow-up team and test a hypothesis](MARKET.md#what-happens-after-a-win). You can also [compare a candidate model](MARKET.md#compare-a-candidate-model) before changing production selectors.
 
-## Test capability assumptions
+## Optional public signals
 
-[Frontier](FRONTIER.md) refreshes dated benchmarks, announcements and research for market rounds. Founders can challenge old assumptions, preserve ideas for later review and compare a forecast with a blind synthetic test. Use `python3 -m civ frontier on` on an initialized ledger to enable public reads.
+[Frontier](FRONTIER.md) makes benchmarks, adoption data, announcements and research available to market rounds. Agents decide which signals matter. Founders can challenge old assumptions, preserve ideas for later review and compare a forecast with a blind synthetic test. Use `python3 -m civ frontier on` on an initialized ledger to enable public reads.
 
 ## Allocate resources and evaluate investments
 

@@ -357,9 +357,13 @@ def research(c, query, limit=4, exclude=None):
     ):
         for item in json.loads(r["items"]):
             text = f"{item['date']} {item['title']} " + (
-                item.get("summary") or str(item.get("value", "")) + item.get("unit", "")
+                item.get("summary")
+                or f"{item.get('value', '')} {item.get('unit', '')} {item.get('source', '')} {item.get('category', '')}".strip()
             )
-            consider(r["name"] + "/" + item["id"], r["stamp"], text)
+            source = (
+                item["id"] if r["name"] == "Diffusion" else r["name"] + "/" + item["id"]
+            )
+            consider(source, r["stamp"], text)
     return [
         v[2] for v in sorted(hits.values(), key=lambda v: v[:2], reverse=True)[:limit]
     ]
