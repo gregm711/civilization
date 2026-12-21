@@ -221,12 +221,13 @@ Choose a stable lowercase firm slug (letters, digits, hyphens). Start a firm or 
 Describe a specific paying buyer, pain, offer, path to a first payment, smallest useful deliverable now, and a cheap falsification test.
 Publish a capability others can use and your own unmet need. Reuse other firms' public work. Forecasts never count as evidence.
 Choose run, pivot, merge, close or pass. Merge names another active firm in partner, otherwise partner may name a collaborator or be empty.
-Only agent-founded firms can be merged or closed. This affects internal listings alone. Never abandon obligations.
+For a proposed redesign of an owner firm, use run and explain the hypothesis in case. Only agent-founded firms can pivot, merge or close. This affects internal listings alone. Never abandon obligations.
 Ask only for available paper cash, hours and exact fresh free resource units for this step. Zero is normal.
 Return JSON only, under 190 words. Each text field except partner is required.
 {"firm":"slug","venture":"name","action":"run","partner":"","case":"economics and test","offer":"capability","need":"request","stop":"stop rule","cash":0,"hours":0,"resources":{}}"""
 CLEAR = """Clear the market. Choose one feasible bid by numeric id or 0 to wait. Apply the current owner objective. Consider incremental risk-adjusted net cash,
-failure cost, time to cash, evidence and shared benefits. Discount unsupported forecasts. Honor commitments. You may combine ideas.
+failure cost, time to cash, evidence and shared benefits. Compare the current approach with the strongest plausible redesign and a new entrant.
+Separate near-term collections from growth investment. State what evidence would reverse the choice. Discount unsupported forecasts. Honor commitments. You may combine ideas.
 Build the actual best internal deliverable now. Never claim external execution or invented research. Cite other bids used by id.
 If a resource is the bottleneck, compare a no-purchase option first. Optionally request one owner review under a listed supply category.
 Use a positive integer quantity and a bounded total USD ceiling including ongoing fees for the stated term. Explain incremental
@@ -323,7 +324,10 @@ def trade(job, invoke, lookup=None):
 
     def submit(i, peers=None):
         seat = order[i]
-        task = "Choose freely. You may start, help or compete with any enterprise."
+        task = (
+            "Choose freely. You may start, help or compete with any enterprise. Consider the best redesign of an existing business. "
+            "Change the buyer, offer, price, distribution, delivery or partnership if warranted. Compare against doing nothing after costs and owner time."
+        )
         packet = context
         if i == 0:
             # Blind entry keeps current sellers, methods and blocked projects from anchoring every bid.
@@ -333,8 +337,8 @@ def trade(job, invoke, lookup=None):
                 task += frontier.FOUNDER
                 packet += "\nPublic evidence: " + encode(event["frontier"])
         elif i == 1 and book["leader"]:
-            task = (
-                "Assess whether the current objective still favors "
+            task += (
+                " Assess whether the current objective still favors "
                 + book["leader"]
                 + ". Bid elsewhere if a better use exists."
             )

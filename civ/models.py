@@ -81,7 +81,7 @@ class Subscription:
         self.models = models or MODELS.copy()
         self.calls = []
 
-    def __call__(self, seat, prompt):
+    def __call__(self, seat, prompt, *, research=None):
         with tempfile.TemporaryDirectory(prefix="civ-") as directory:
             target = Path(directory) / "final"
             model = self.models[seat]
@@ -130,6 +130,15 @@ class Subscription:
                     prompt,
                 ],
             }[seat]
+            if research is not None:
+                from . import desk
+
+                if seat != "codex":
+                    raise ValueError("research requires Codex")
+                cmd[2:2] = desk.flags(research)
+                prompt = prompt.replace(
+                    "No files, tools, network or messages.", desk.NOTICE, 1
+                )
             profile = self.profiles.get(seat)
             env = clean_env()
             if profile:

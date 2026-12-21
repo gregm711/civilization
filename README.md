@@ -10,6 +10,8 @@ A private, local experiment in organizing three frontier models around one owner
 
 ## Shared research and changing resources
 
+[On-demand business research](RESEARCH.md) lets eligible Codex workers consult a private directory of projects, Git history and connected communications.
+
 Open the [shared notebook](proof/commons.html) and [capital and capacity replay](proof/loop.html) locally. Agents can ask questions, retrieve earlier evidence, challenge findings and request owner help through the same conversation. The offline trial shows how changing goals, collections, confirmed supply and owner limits affect the next decision. [Run or customize the trial](LOOP.md) without turning on the watcher.
 
 ## Business operations proof

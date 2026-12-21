@@ -1,5 +1,5 @@
 import time
-from . import fleet
+from . import desk, fleet
 from .models import SEATS, Subscription, verify
 from .council import deliberate
 
@@ -12,9 +12,12 @@ def step(store, brain=None, clock=lambda: int(time.time())):
         return None
     try:
         p = job["policy"]
+        research = None
         selected = {}
         clients = {}
         if brain is None:
+            if "exchange" in job["event"] and "lab" not in job["event"]:
+                research = desk.config(store, p)
             if job["routes"]:
                 selected = fleet.selected(store, job["routes"])
             elif p["arm"] == "solo":
@@ -43,7 +46,15 @@ def step(store, brain=None, clock=lambda: int(time.time())):
                 raise RuntimeError("allocation check failed") from e
             started = time.monotonic()
             try:
-                return clients.get(str(slot), brain)(seat, prompt)
+                client = clients.get(str(slot), brain)
+                # Preserve the independent entrant's blind control.
+                if (
+                    research
+                    and seat == "codex"
+                    and (slot != 0 or "workflow" in job["event"])
+                ):
+                    return client(seat, prompt, research=research)
+                return client(seat, prompt)
             finally:
                 job.setdefault("seconds", {})[str(slot)] = round(
                     time.monotonic() - started, 3

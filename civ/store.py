@@ -23,6 +23,7 @@ from . import (
     upgrades,
     commons,
     treasury,
+    desk,
     library,
     workflow,
 )
@@ -608,6 +609,7 @@ class Ledger:
                 upgrades=upgrades.mode(c),
                 frontier=frontier.enabled(c),
                 sources=library.catalog(c),
+                codex_research=desk.catalog(self, p),
                 treasury=treasury.position(c, p, held[0]),
                 hours_free=max(0, p["hours"] - held[1]),
                 daily_calls=p["daily_calls"],
