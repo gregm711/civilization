@@ -4,7 +4,6 @@ import json
 import math
 from concurrent.futures import ThreadPoolExecutor
 from .council import RULES, encode, words
-from .models import MODELS
 
 DAY = 86400
 SCHEMA = """
@@ -381,7 +380,7 @@ def execute(job, invoke):
                 value=value,
                 correct=correct,
                 total=len(cases),
-                model=MODELS[seat],
+                model=job["plan"]["estimates"][i]["resource"].split(":", 2)[2],
                 gap_points=round(value - test["forecast"], 2),
                 passed=value >= test["target"],
             )

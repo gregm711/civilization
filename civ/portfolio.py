@@ -536,6 +536,8 @@ def claim(db, c, now, p, version, config, batch=None):
         ),
         limits=dict(cash=price["cash"], hours=0),
     )
+    if snapshot:
+        event["subscriptions"] = fleet.public(snapshot)
     rev = inventory.prepare(c, event, now)
     validate(event)
     plan = allocation.plan(c, event, snapshot, used, p, 0, now)

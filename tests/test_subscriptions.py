@@ -111,6 +111,7 @@ class ProfileTests(unittest.TestCase):
             raise ValueError("should never leak that private message")
         return self.accounts.get(alias, alias + "@test.local"), dict(
             plan="test",
+            model=p["provider"] + "-fixture",
             stamp=self.t,
             blocked=False,
             windows=[meters.window("week", self.left[alias], self.t + 9000)],
@@ -251,3 +252,128 @@ class ProfileTests(unittest.TestCase):
         data = self.refresh()
         self.assertIn("unavailable", data["profiles"][2]["issue"])
         self.assertEqual(self.run_step()["routes"]["codex"], "codex2")
+
+
+class ModelRefreshTests(unittest.TestCase):
+    def test_providers_and_guardrails(self):
+        def gpt(name):
+            return dict(model=name, isDefault=True)
+
+        self.assertEqual(
+            meters.codex_model(
+                dict(data=[gpt("gpt-8-astra"), gpt("gpt-9") | {"hidden": True}])
+            ),
+            "gpt-8-astra",
+        )
+        base = gpt("gpt-8") | dict(upgrade="new")
+        target = dict(id="new", model="gpt-9-astra")
+        self.assertEqual(meters.codex_model(dict(data=[base, target])), "gpt-9-astra")
+        self.assertEqual(
+            meters.codex_model(dict(data=[base, target | dict(hidden=True)])), "gpt-8"
+        )
+        for rows in (
+            [],
+            [gpt("gpt-8-mini")],
+            [gpt("gpt-8"), gpt("gpt-7")],
+            [gpt("--foo")],
+        ):
+            with self.assertRaises(ValueError):
+                meters.codex_model(dict(data=rows))
+        init = dict(type="system", subtype="init", model="claude-opus-9-1")
+        self.assertEqual(meters.opus_model([init]), "claude-opus-9-1")
+        for name in ("opus", "claude-sonnet-9", "claude-fable-9"):
+            with self.assertRaises(ValueError):
+                meters.opus_model([init | {"model": name}])
+        menu = "claude-opus-7-high\tClaude\ngemini-pro-orchestrator-high\tOrchestrator\ngemini-flash-high\tLite\n"
+        with self.assertRaises(ValueError):
+            meters.gemini_model(menu)
+        old = "gemini-4-neon-high\tNeon\n"
+        new = "gemini-6-fixture-high\tTest\n"
+        self.assertEqual(meters.gemini_model(menu + new + old), "gemini-6-fixture-high")
+        self.assertEqual(meters.gemini_model(menu + old + new), "gemini-4-neon-high")
+
+    def test_release_uses_new_model_without_inheriting_old_evidence(self):
+        from civ import commons, market, models
+        from tests.test_market import ExchangeMock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Ledger(Path(tmp) / "local.sqlite")
+            db.set_policy(example("mandate") | dict(daily_per_seat=12))
+            market.control(db, True)
+            fleet.path(db).write_text(
+                json.dumps([dict(provider="claude", alias="first")])
+            )
+            now = 1797840000
+            for i, model in enumerate(
+                ["claude-opus-5-5", "claude-opus-5-6", "claude-opus-5-6"]
+            ):
+                now += 3601
+
+                def probe(p):
+                    return "account", dict(
+                        model=model,
+                        stamp=now,
+                        plan="fixture",
+                        blocked=False,
+                        windows=[meters.window("weekly", 90, now + 86400)],
+                    )
+
+                with patch("civ.fleet.time.time", return_value=now):
+                    status = fleet.refresh(db, probe)
+                row = fleet.public(status)[0]
+                if i:
+                    self.assertEqual(row["previous_model"], "claude-opus-5-5")
+                client = models.Subscription(
+                    profiles=fleet.selected(db, {"claude": "first"})
+                )
+                self.assertEqual(client.models["claude"], model)
+                self.assertTrue(commons.pulse(db, now, 3600))
+                r = step(db, ExchangeMock(), clock=lambda: now)
+                for estimate in r["routing"]["estimates"]:
+                    self.assertEqual(estimate["resource"], "model:claude:" + model)
+                    self.assertEqual(estimate["samples"], int(i == 2))
+                self.assertEqual(r["event"]["subscriptions"][0]["model"], model)
+            with db.db() as c:
+                self.assertEqual(
+                    c.execute("SELECT count(*) FROM usage").fetchone()[0], 12
+                )
+
+    def test_transports_use_only_resolved_selector(self):
+        from civ.models import Subscription
+
+        for seat, version in [
+            ("codex", "gpt-8-astra"),
+            ("gemini", "gemini-8-fiction-high"),
+            ("claude", "claude-opus-9"),
+        ]:
+            profile = dict(provider=seat, model=version, alias="sample")
+            client = Subscription(profiles={seat: profile})
+            with patch("civ.models.subprocess.Popen") as process:
+
+                def response(*args, **kwargs):
+                    if seat == "codex":
+                        args = process.call_args.args[0]
+                        Path(args[args.index("-o") + 1]).write_text("{}")
+                    if seat == "claude":
+                        return json.dumps(
+                            dict(result="{}", modelUsage={version: {}})
+                        ), ""
+                    return "{}", ""
+
+                process.return_value.returncode = 0
+                process.return_value.communicate.side_effect = response
+                self.assertEqual(client(seat, "test"), {})
+                self.assertIn(version, process.call_args.args[0])
+                self.assertEqual(client.calls[0]["model"], version)
+                self.assertEqual(process.call_count, 1)
+                if seat == "claude":
+                    process.return_value.communicate.side_effect = None
+                    process.return_value.communicate.return_value = (
+                        json.dumps(
+                            dict(result="{}", modelUsage={"claude-sonnet-8": {}})
+                        ),
+                        "",
+                    )
+                    with self.assertRaises(RuntimeError):
+                        client(seat, "test")
+                    self.assertEqual(process.call_count, 2)

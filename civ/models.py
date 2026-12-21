@@ -11,7 +11,8 @@ from pathlib import Path
 
 SEATS = ("codex", "claude", "gemini")
 BINS = dict(zip(SEATS, ("codex", "claude", "agy")))
-MODELS = {"codex": "gpt-6.3-astra", "claude": "opus", "gemini": "gemini-4-neon-high"}
+# Policy labels for offline planning. Only a resolved CLI ID goes to inference.
+MODELS = {"codex": "catalog-default", "claude": "opus", "gemini": "catalog-high"}
 
 
 def clean_env():
@@ -78,12 +79,22 @@ def parse(text):
 class Subscription:
     def __init__(self, models=None, profiles=None):
         self.profiles = profiles or {}
-        self.models = models or MODELS.copy()
+        self.models = models or {
+            seat: p["model"] for seat, p in self.profiles.items() if p.get("model")
+        }
         self.calls = []
 
     def __call__(self, seat, prompt, *, research=None):
         with tempfile.TemporaryDirectory(prefix="civ-") as directory:
             target = Path(directory) / "final"
+            if seat not in self.models:
+                from . import meters
+
+                if self.profiles:
+                    raise RuntimeError("refresh subscriptions to resolve model")
+                # Standalone CLI sessions without a profile file.
+                _, reading = meters.inspect({"provider": seat})
+                self.models[seat] = reading["model"]
             model = self.models[seat]
             cmd = {
                 "codex": [
@@ -112,6 +123,8 @@ class Subscription:
                     "--effort",
                     "low",
                     "--no-session-persistence",
+                    "--output-format",
+                    "json",
                     "--model",
                     model,
                     "-p",
@@ -171,13 +184,21 @@ class Subscription:
                 raise RuntimeError(f"{seat} timeout") from None
             if p.returncode:
                 raise RuntimeError(f"{seat} exit {p.returncode}")
+            reported = []
             if seat == "codex":
                 out = target.read_text()
+            elif seat == "claude":
+                response = json.loads(out)
+                reported = sorted(response.get("modelUsage", {}))
+                if response.get("is_error") or (reported and model not in reported):
+                    raise RuntimeError("Claude failed or changed the requested model")
+                out = response["result"]
             self.calls.append(
                 dict(
                     seat=seat,
                     profile=profile["alias"] if profile else None,
                     model=model,
+                    reported_models=reported,
                     seconds=round(time.monotonic() - start, 2),
                     input_chars=len(prompt),
                     output_chars=len(out),

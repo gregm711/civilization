@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import re
 import time
-from .models import SEATS
+from .models import SEATS, MODELS
 from . import meters, cadence
 
 TTL = 900
@@ -147,6 +147,10 @@ def refresh(db, probe=meters.inspect):
                     (alias, r["provider"], key, r["pool"]),
                 )
                 old = prev.get(alias, {})
+                if old.get("model") and r.get("model") and old["model"] != r["model"]:
+                    r["previous_model"] = old["model"]
+                elif old.get("previous_model"):
+                    r["previous_model"] = old["previous_model"]
                 for w in r["windows"]:
                     last = next(
                         (x for x in old.get("windows", []) if x["name"] == w["name"]),
@@ -270,12 +274,28 @@ def route(snapshot, needs):
     return chosen
 
 
+def selectors(c):
+    """Last observed model IDs, without identity, paths or usage data."""
+    row = c.execute(
+        "SELECT observations FROM readings ORDER BY seq DESC LIMIT 1"
+    ).fetchone()
+    if not row:
+        return {seat: [selector] for seat, selector in MODELS.items()}
+    result = {}
+    for p in json.loads(row[0]):
+        if p.get("model") and not p.get("issue"):
+            result.setdefault(p["provider"], set()).add(p["model"])
+    return {seat: sorted(values) for seat, values in result.items()}
+
+
 def public(snapshot):
     return [
         dict(
             alias=r["alias"],
             provider=r["provider"],
             pool=r["pool"],
+            model=r.get("model"),
+            previous_model=r.get("previous_model"),
             status=r.get("issue", "ready"),
             calls=r["calls"],
             remaining={
@@ -365,12 +385,16 @@ def prepare(db, now):
         if row and cadence.gate(c, now, db.current(c)[1], cadence.kind(c, row["id"])):
             return
         data = c.execute(
-            "SELECT seq,observed,config FROM readings ORDER BY seq DESC LIMIT 1"
+            "SELECT seq,observed,config,observations FROM readings ORDER BY seq DESC LIMIT 1"
         ).fetchone()
         if (
             data
             and data["config"] == digest(config)
             and 0 <= now - data["observed"] < 120
+            and all(
+                r.get("model") or r.get("issue")
+                for r in json.loads(data["observations"])
+            )
         ):
             if not c.execute(
                 "SELECT 1 FROM attempts WHERE reading=?", (data["seq"],)
@@ -383,6 +407,11 @@ def selected(db, routes):
     config = profiles(db)
     with db.db() as c:
         check_config(c, config)
+        latest = c.execute(
+            "SELECT observations FROM readings ORDER BY seq DESC LIMIT 1"
+        ).fetchone()
+        for r in json.loads(latest[0]):
+            config[r["alias"]]["model"] = r.get("model")
         rule = cadence.config(c)
         if rule:
             for p in config.values():

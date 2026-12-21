@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 import xml.etree.ElementTree as ET
 
 from .council import encode
-from .models import MODELS
+from .fleet import selectors
 
 DAY = 86400
 FEEDS = {
@@ -412,7 +412,7 @@ def packet(c, now):
     sample = [series[(now // DAY + i * n // 3) % n] for i in range(min(3, n))]
     return dict(
         date=str(today),
-        configured_selectors=MODELS.copy(),
+        configured_selectors=selectors(c),
         local_synthetic_scores=probes,
         records=[i for i in data["benchmarks"] if i["current"]] + composites + sample,
         reports=articles,

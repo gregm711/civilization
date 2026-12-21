@@ -50,6 +50,11 @@ def claim(db, provider, now):
         routes = fleet.route(snap, {provider: 4})
         if not routes:
             raise ValueError("provider unavailable")
+        baseline = next(
+            r.get("model") or MODELS[provider]
+            for r in snap["profiles"]
+            if r["alias"] == routes[provider]
+        )
         key = uuid.uuid4().hex
         event = "compare_" + key
         c.execute(
@@ -58,6 +63,7 @@ def claim(db, provider, now):
         )
         c.execute("INSERT INTO agenda VALUES(?,'comparison',?)", (event, now))
         return dict(
+            baseline=baseline,
             policy=p,
             version=version,
             event={"id": event},
@@ -69,11 +75,7 @@ def claim(db, provider, now):
 
 
 def run(db, provider, candidate, clock=lambda: int(time.time()), factory=Subscription):
-    if (
-        not re.fullmatch(FAMILIES[provider], candidate)
-        or len(candidate) > 65
-        or candidate == MODELS[provider]
-    ):
+    if not re.fullmatch(FAMILIES[provider], candidate) or len(candidate) > 65:
         raise ValueError("specify a different compatible model in the metered family")
     with db.db() as c:
         if (
@@ -86,7 +88,9 @@ def run(db, provider, candidate, clock=lambda: int(time.time()), factory=Subscri
     job = claim(db, provider, clock())
     try:
         profiles = fleet.selected(db, job["routes"])
-        models = (MODELS[provider], candidate)
+        models = (job["baseline"], candidate)
+        if candidate == models[0]:
+            raise ValueError("candidate already in use")
         brains = {m: factory(models={provider: m}, profiles=profiles) for m in models}
         results = {m: [] for m in models}
         for i, tape in enumerate(TAPE):

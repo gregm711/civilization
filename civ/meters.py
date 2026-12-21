@@ -39,7 +39,7 @@ def command(profile, *cmd, timeout=45):
         return p.stdout or p.stderr
 
 
-def rpc(profile, limits=True):
+def rpc(profile, limits=True, *, catalog=False):
     requests = [
         dict(
             method="initialize",
@@ -51,6 +51,10 @@ def rpc(profile, limits=True):
     ]
     if limits:
         requests.append(dict(method="account/rateLimits/read", id=2, params={}))
+    if catalog:
+        requests.append(
+            dict(method="model/list", id=3, params=dict(includeHidden=False, limit=100))
+        )
     with tempfile.TemporaryDirectory(prefix="meter-") as cwd:
         p = subprocess.Popen(
             ["codex", "app-server", "--listen", "stdio://"],
@@ -241,10 +245,54 @@ def agy_windows(data):
     return windows, False
 
 
+def codex_model(catalog):
+    """The account's visible recommended model. Never run a lightweight default silently."""
+    visible = [r for r in catalog["data"] if not r.get("hidden")]
+    defaults = [r for r in visible if r.get("isDefault") is True]
+    if len(defaults) == 1:
+        base = defaults[0]
+        upgrade = base.get("upgrade")
+        target = next((r for r in visible if upgrade and r.get("id") == upgrade), None)
+        for row in (target, base):
+            if not row:
+                continue
+            model = row["model"]
+            if re.fullmatch(r"gpt-[0-9][a-z0-9.-]{0,60}", model) and not re.search(
+                r"-(mini|nano|lite|spark|fast)(-|$)", model
+            ):
+                return model
+    raise ValueError("unknown Codex selection")
+
+
+def opus_model(output):
+    for row in output:
+        if row.get("type") == "system" and row.get("subtype") == "init":
+            model = row.get("model", "")
+            if re.fullmatch(r"claude-opus-[0-9][a-z0-9.-]{0,50}", model):
+                return model
+    raise ValueError("unresolved Opus alias")
+
+
+def gemini_model(output):
+    # AGY prints the picker in display order without a quality or default flag.
+    for line in output.splitlines():
+        model, sep, _ = line.partition("\t")
+        if (
+            sep
+            and re.fullmatch(r"gemini-[a-z0-9][a-z0-9.-]{0,54}-high", model)
+            and not re.search(
+                r"-(orchestrator|flash|lite|helium|mini|nano)(-|$)", model
+            )
+        ):
+            return model
+    raise ValueError("no eligible Gemini High model")
+
+
 def inspect(profile):
     seat = profile["provider"]
     if seat == "codex":
-        result = rpc(profile)
+        result = rpc(profile, catalog=True)
+        model = codex_model(result[3])
         identity, plan = who(profile, result)
         windows, blocked = codex_windows(result[2])
     else:
@@ -259,6 +307,9 @@ def inspect(profile):
                     "--tools",
                     "",
                     "--no-session-persistence",
+                    "--model",
+                    "opus",
+                    "--verbose",
                     "--output-format",
                     "json",
                     "-p",
@@ -273,13 +324,16 @@ def inspect(profile):
                 or final.get("total_cost_usd") != 0
             ):
                 raise ValueError("not a local command")
+            model = opus_model(output)
             windows, blocked = claude_windows(final["result"], time.time())
         else:
+            base = ["agy", *(["--no-server"] if profile.get("directory") else [])]
+            model = gemini_model(command(profile, *base, "models"))
             windows, blocked = agy_windows(
-                json.loads(command(profile, "agy", "usage", "--json"))
+                json.loads(command(profile, *base, "usage", "--json"))
             )
     if not any(w["applies"] for w in windows):
         raise ValueError("missing quota")
     return identity, dict(
-        stamp=int(time.time()), plan=plan, windows=windows, blocked=blocked
+        stamp=int(time.time()), plan=plan, windows=windows, blocked=blocked, model=model
     )

@@ -60,7 +60,7 @@ The demo checks the recorded allocations, call mix, outcomes, receipts and works
 
 ## Start a new local civilization
 
-Use a dedicated macOS user with only the necessary CLI logins. Check that the installed versions of `codex`, `claude` and `agy` support the arguments in [models.py](civ/models.py). The tested model selectors are `gpt-6.3-astra`, `opus` and `gemini-4-neon-high`. The second is a moving alias. Login checks depend on the CLI output format. Check account limits, billing settings and permitted automation before turning on repeated runs.
+Use a dedicated macOS user with only the necessary CLI logins. Check that the installed versions of `codex`, `claude` and `agy` support the arguments in [models.py](civ/models.py). The [subscription meter](SUBSCRIPTIONS.md#model-upgrades) resolves a model for each profile before dispatch. Model changes do not require a new release of this repository when the CLI keeps the same discovery format. Login checks depend on the CLI output format. Check account limits, billing settings and permitted automation before turning on repeated runs.
 
 ```sh
 python3 -m civ doctor

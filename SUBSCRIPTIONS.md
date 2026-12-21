@@ -2,7 +2,7 @@
 
 An [owner budget](CADENCE.md) can impose a common reserve and measured draw threshold across subscription windows. It also caps total attempts across all profiles in the ledger. An enabled profile with a missing reading holds its shared pool under an owner budget.
 
-Each database has a private sidecar configuration. For `life.sqlite` use `life.subscriptions.json` beside it. Keep both files outside Git. Start with [the single-account example](examples/profiles.json). A ledger without a profile file retains the original CLI defaults until enrolled. Once enrolled, deleting its configuration stops dispatch.
+Each database has a private sidecar configuration. For `life.sqlite` use `life.subscriptions.json` beside it. Keep both files outside Git. Start with [the single-account example](examples/profiles.json). Without a profile file, standalone calls discover a model on the signed-in CLI. Enroll profiles for version-aware routing and quotas. Once enrolled, deleting its configuration stops dispatch.
 
 ## Monitor
 
@@ -26,6 +26,18 @@ The scheduler checks before work is due. It reuses recent observations for up to
 | AGY | Google OAuth login status and `agy usage --json` | Uses both Gemini weekly and five-hour buckets. The separate Claude and GPT group does not add credit to either native subscription |
 
 The meter targets the shipped model selectors. Revisit which windows apply if changing model families. Provider percentages include other work and can change between checks. Deltas compare the same window and reset instant. A change is measured in percentage points and can include replenishment or usage elsewhere. Provider quota provides no conversion to tokens, calls, cost or profit. Local attempts are precharged in SQLite and count even if a command fails. The local count excludes monitoring. Older calls without an account label stay unattributed.
+
+## Model upgrades
+
+Each subscription refresh resolves a model separately for every enabled profile. The next eligible round uses that reading. Refreshes do not install CLI software or start model turns. The watcher remains subject to its existing pause and budget rules. To inspect the selections locally, use `subscriptions show` or `access`. An explicit `subscriptions refresh` checks the providers even while paused.
+
+* **Codex** reads the account's visible [model list](https://developers.openai.com/codex/app-server/). It follows a listed upgrade of the provider default when eligible, otherwise the eligible default. It excludes known lightweight variants.
+* **Claude Code** runs the local `/usage` check with [the Opus alias](https://code.claude.com/docs/en/model-config) and reads the concrete Opus ID from initialization. The check requires zero turns and zero cost. Calls use that ID. If Claude reports model usage and the requested model is absent, the call fails without an automatic retry.
+* **Antigravity** reads `agy models` and takes the first eligible native Gemini High entry. [The picker](https://antigravity.google/docs/models/) currently puts Neon first on eligible plans. Order is a heuristic. Other providers, orchestrators and known lightweight variants are excluded.
+
+The CLI catalog determines availability. A public benchmark cannot grant access or change a model selector. A recommendation can lag a release or change in either direction. A missing or unreadable selection holds the profile until a valid refresh. A change in provider naming or access may require updating the integration. Changing the CLI binary remains a separate operator action.
+
+The ledger preserves the resolved ID at dispatch and any model IDs reported by Claude on successful calls. It cannot verify the provider's underlying weights. The allocator tracks outcomes by resolved ID and task. Two accounts on different versions retain their own attribution, including when one round uses both. A new version inherits the shared research and decision history and starts with a fresh performance estimate. A refresh does not reset consumption, move capacity between subscriptions or relax personal reserves. The model selector and reasoning effort are distinct. Existing effort settings remain in effect.
 
 ## Add independently authorized sessions
 

@@ -27,8 +27,8 @@ CREATE TABLE IF NOT EXISTS evaluations(
 """
 
 
-def model(seat):
-    return "model:" + seat + ":" + MODELS[seat]
+def model(seat, selector=None):
+    return "model:" + seat + ":" + (selector or MODELS[seat])
 
 
 def skill(text, default):
@@ -273,6 +273,18 @@ def plan(c, event, snapshot, used, p, lead, now, branch=None):
                 )
                 assigned[best["pool"]] += 1
                 choices[seat, n] = (best["alias"], prices[best["pool"]])
+    # Providers can roll out different versions to accounts in the same round.
+    catalog = {r["alias"]: r.get("model") for r in (snapshot or {}).get("profiles", [])}
+
+    def resource(seat, n):
+        return model(seat, catalog.get(choices[seat, n][0]))
+
+    def resources(layout):
+        seen = Counter()
+        for s in layout:
+            seen[s] += 1
+            yield resource(s, seen[s])
+
     best = None
     alternatives = []
     features = []
@@ -293,7 +305,7 @@ def plan(c, event, snapshot, used, p, lead, now, branch=None):
                 seat = max(
                     feasible,
                     key=lambda s: value(
-                        memory.get((model(s), task), {}),
+                        memory.get((resource(s, counts[s] + 1), task), {}),
                         choices[s, counts[s] + 1][1],
                         mode,
                     )
@@ -312,11 +324,10 @@ def plan(c, event, snapshot, used, p, lead, now, branch=None):
             s: sum(choices[s, i][1] for i in range(1, n + 1)) / n
             for s, n in counts.items()
         }
-        scores = [
-            value(memory.get((model(s), t), {}), fee[s], mode)
-            for s, t in zip(layout, labels)
-        ]
-        team = "team:" + ",".join(model(s) for s in layout)
+        keys = list(resources(layout))
+        rows = [memory.get((k, t), {}) for k, t in zip(keys, labels)]
+        scores = [value(row, fee[s], mode) for row, s in zip(rows, layout)]
+        team = "team:" + ",".join(keys)
         team_key = "|".join(labels)
         combined = value(memory.get((team, team_key), {}), 0, mode)
         rank = (
@@ -333,7 +344,6 @@ def plan(c, event, snapshot, used, p, lead, now, branch=None):
         choice = (rank, list(layout), counts, team, team_key, fee)
         if branch and "team" in branch.versions:
             alternatives.append(choice)
-            rows = [memory.get((model(s), t), {}) for s, t in zip(layout, labels)]
             n = len(rows)
             features.append(
                 dict(
@@ -405,13 +415,13 @@ def plan(c, event, snapshot, used, p, lead, now, branch=None):
         alternatives=feasible,
         estimates=[
             dict(
-                resource=model(s),
+                resource=k,
                 task=t,
-                quality=memory.get((model(s), t), {}).get("quality", 0.5),
-                samples=memory.get((model(s), t), {}).get("n", 0),
+                quality=memory.get((k, t), {}).get("quality", 0.5),
+                samples=memory.get((k, t), {}).get("n", 0),
                 scarcity=round(fee[s], 4),
             )
-            for s, t in zip(layout, labels)
+            for k, s, t in zip(resources(layout), layout, labels)
         ],
     )
 
@@ -430,7 +440,7 @@ def charge(c, job, seat, now, slot):
             job["key"],
             str(slot),
             now,
-            model(seat),
+            plan["estimates"][slot]["resource"],
             job["routes"].get(str(slot), job["routes"].get(seat)),
             plan["tasks"][slot],
             1,
@@ -496,9 +506,13 @@ def trial(row):
 
 
 def summary(c, now):
+    from .fleet import selectors
+
     metrics = stats(c, now)
+    available = selectors(c)
     return dict(
-        models={s: model(s) for s in SEATS},
+        models={s: model(s, ", ".join(ids)) for s, ids in available.items()},
+        selectors=[model(s, v) for s, ids in available.items() for v in ids],
         next_mode=mode_for(c),
         performance=[
             dict(resource=k, task=t, **v) for (k, t), v in sorted(metrics.items())
@@ -534,9 +548,8 @@ def summary(c, now):
 def brief(c, now):
     data = summary(c, now)
     rows = data["performance"]
-    known_models = [model(seat) for seat in SEATS]
     return dict(
-        selectors=known_models,
+        selectors=data["selectors"],
         outcomes=sorted(
             rows, key=lambda x: (x["reviews"] + x["settled"], x["n"]), reverse=True
         )[:24],

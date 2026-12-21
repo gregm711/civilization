@@ -63,6 +63,7 @@ class Institutions(TestCase):
                     p["alias"],
                     dict(
                         plan="test",
+                        model="gpt-9." + p["alias"][-1],
                         stamp=self.now,
                         blocked=False,
                         windows=[meters.window("week", 85, self.now + 86400)],
@@ -410,15 +411,31 @@ class Institutions(TestCase):
                 super().__init__()
 
             def __call__(self, seat, prompt):
-                seen.append(self.profiles[seat]["alias"])
+                seen.append(
+                    (self.profiles[seat]["alias"], self.profiles[seat]["model"])
+                )
                 return super().__call__(seat, prompt)
 
         with (
             patch("civ.worker.Subscription", Brain),
             patch("civ.fleet.verify_identity") as check,
         ):
-            step(self.db, clock=lambda: self.now)
-        self.assertEqual(sorted(seen), ["unit0", "unit0", "unit1", "unit1"])
+            record = step(self.db, clock=lambda: self.now)
+        self.assertEqual(
+            sorted(seen), [("unit0", "gpt-9.0")] * 2 + [("unit1", "gpt-9.1")] * 2
+        )
+        keys = [r["resource"] for r in record["routing"]["estimates"]]
+        self.assertEqual(
+            keys, ["model:codex:gpt-9.0"] * 2 + ["model:codex:gpt-9.1"] * 2
+        )
+        with self.db.db() as c:
+            charged = [
+                r[0]
+                for r in c.execute(
+                    "SELECT resource FROM allocations WHERE slot IN ('0','1','2','3') ORDER BY slot"
+                )
+            ]
+        self.assertEqual(charged, keys)
         self.assertEqual(check.call_count, 4)
 
 
