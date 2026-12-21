@@ -294,13 +294,19 @@ def check_config(c, config):
         raise ValueError("refresh subscriptions after configuration changes")
 
 
-def charge(c, job, seat, now):
+def route_key(job, seat, slot):
+    if slot is not None and str(slot) in job.get("routes", {}):
+        return str(slot)
+    return seat
+
+
+def charge(c, job, seat, now, slot=None):
     if not job.get("routes"):
         return
     snapshot = status(c, now)
-    alias = job["routes"][seat]
+    alias = job["routes"][route_key(job, seat, slot)]
     r = next(x for x in snapshot["profiles"] if x["alias"] == alias)
-    if snapshot["seq"] != job["reading"] or r.get("issue"):
+    if snapshot["seq"] != job["reading"] or r.get("issue") or r["provider"] != seat:
         raise RuntimeError("subscription unavailable")
     c.execute(
         "INSERT INTO attempts VALUES(?,?,?,?,?,?,?)",
@@ -351,7 +357,7 @@ def prepare(db, now):
             c.execute(
                 "SELECT count(*) FROM usage WHERE stamp>=?", (now - now % 86400,)
             ).fetchone()[0]
-            + 4
+            + 1
             > db.current(c)[1]["daily_calls"]
         ):
             return

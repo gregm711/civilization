@@ -58,7 +58,7 @@ Set the same `pool` value on profiles sharing one quota within a provider. With 
 
 * `reserve` is a percentage remaining threshold from 0 to 100. At or below this value the profile is held. The default is 0. A single model call may cross the threshold.
 * `daily_calls` in a profile is an optional additional UTC-day ceiling on the pool. The mandate's existing daily budget and per-provider limit still apply. Adding subscriptions never raises them.
-* A round selects one profile per required provider, preferring greater headroom above reserve, then fewer local calls. The full local attempt requirement must fit. It keeps the same profile through that round. The steward uses two attempts and the other providers one each, or the solo provider uses four.
-* When no complete assignment fits, work stays queued. A failed attempt after dispatch requires operator review and retry. No automatic retry on another login is made.
+* The exchange and follow-up labs can assign different accounts of one provider to separate calls. Each assignment stays pinned. Manual councils and model comparisons retain one profile per provider.
+* The exchange may fall back to one call. When even that cannot fit, work stays queued. A failed attempt after dispatch requires operator review and retry. No automatic retry on another login is made.
 
 The routing unit remains a provider seat. Additional subscriptions increase the set of eligible accounts. They do not change the number of participants or the four-call protocol. The ledger does not coordinate separate machines, separate databases or interactive use of those accounts. Use one ledger as the allocator for its profiles.

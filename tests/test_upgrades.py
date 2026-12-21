@@ -118,7 +118,6 @@ class UpgradeTests(unittest.TestCase):
         self.trade(program())
         self.assertEqual(self.versions()[0]["state"], "trial")
         self.assertTrue(any("Write a new ranking" in s for s in self.brain.prompts))
-        used = []
         for i in range(6):
             r = self.trade()
             trace = r["rule_trace"]["sharing"]
@@ -133,11 +132,20 @@ class UpgradeTests(unittest.TestCase):
                 if "Start a new business independently" in p
             )
             self.assertNotIn("Peer offers:", first)
-            if trace["used"]:
-                used.append(r["event"]["id"])
+        self.assertEqual(self.versions()[0]["state"], "trial")
+        self.assertFalse(self.db.snapshot()["receipts"])
+        for row in self.versions()[0]["observations"]:
+            self.db.resolve(
+                row["event"],
+                "ref-" + row["event"],
+                100 if row["used"] else 20,
+                10,
+                "fixture",
+                now=self.now,
+            )
         self.assertEqual(self.versions()[0]["state"], "live", self.versions()[0])
         self.assertEqual(sum(r["attempts"] for r in self.db.snapshot()["calls"]), 28)
-        return used
+        return [self.trade()["event"]["id"] for _ in range(2)]
 
     def test_promotion_and_late_losses(self):
         used = self.deploy()

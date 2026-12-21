@@ -22,6 +22,9 @@ from . import (
     frontier,
     upgrades,
     commons,
+    treasury,
+    library,
+    workflow,
 )
 
 SCHEMA = """
@@ -50,7 +53,10 @@ def policy_ok(p):
     for k in ["cash", "hours", "daily_calls", "daily_per_seat"]:
         if type(p.get(k)) is not int or not 0 <= p[k] <= 100000000:
             raise ValueError(k)
-    if set(p) != set("goal arm cash hours daily_calls daily_per_seat".split()):
+    treasury.validate(p)
+    if set(p) - {"funding"} != set(
+        "goal arm cash hours daily_calls daily_per_seat".split()
+    ):
         raise ValueError("unexpected policy keys")
 
 
@@ -72,6 +78,7 @@ class Ledger:
                 + frontier.SCHEMA
                 + upgrades.SCHEMA
                 + commons.SCHEMA
+                + library.SCHEMA
             )
 
     @contextmanager
@@ -88,6 +95,37 @@ class Ledger:
     def set_policy(self, p):
         policy_ok(p)
         with self.db() as c:
+            prior = c.execute(
+                "SELECT spec FROM policy ORDER BY version DESC LIMIT 1"
+            ).fetchone()
+            if prior and json.loads(prior[0]) == p:
+                return
+            if prior:
+                # A proposal made under a superseded mandate needs a fresh decision.
+                c.execute("""UPDATE events SET status='cancelled',error='superseded policy'
+                    WHERE status='queued' AND id IN (SELECT child FROM experiments)""")
+                c.execute(
+                    "UPDATE experiments SET state='withdrawn' WHERE state IN ('pending','queued','failed')"
+                )
+                if json.loads(prior[0])["goal"] != p["goal"]:
+                    for row in c.execute(
+                        "SELECT id FROM programs WHERE state='live'"
+                    ).fetchall():
+                        upgrades.transition(
+                            c,
+                            row["id"],
+                            "retired",
+                            "Objective changed. Revalidate before reuse.",
+                            int(time.time()),
+                        )
+                trial = upgrades.current(c, "trial")
+                if trial:
+                    upgrades.revert(
+                        c,
+                        trial,
+                        "Policy changed. Reconsider under current terms.",
+                        int(time.time()),
+                    )
             c.execute("INSERT INTO policy(spec) VALUES(?)", (encode(p),))
 
     def pause(self, action):
@@ -227,9 +265,11 @@ class Ledger:
             if method["enabled"] or method["version"]:
                 event["method"] = method
             available = self.outstanding(c)
+            funds = treasury.position(c, p, available[0])
+            allowed = p | dict(cash=funds["limit"])
             for resource, used in zip(("cash", "hours"), available):
                 event["limits"][resource] = min(
-                    event["limits"][resource], max(0, p[resource] - used)
+                    event["limits"][resource], max(0, allowed[resource] - used)
                 )
             try:
                 validate(event)
@@ -275,13 +315,44 @@ class Ledger:
             plan = None
             stock_evidence = {}
             branch = upgrades.branch(c, now) if exchange else None
+            budget = cadence.counts(c, now, p)
+            remaining = min(
+                p["daily_calls"] - sum(used.values()),
+                budget["remaining"] if budget else p["daily_calls"],
+            )
+            if exchange:
+                if budget:
+                    remaining = cadence.discretionary(
+                        budget, cadence.kind(c, row["id"])
+                    )
+                workflow.select(event, branch)
             if exchange or experiment:
-                plan = allocation.plan(c, event, snapshot, used, p, lead, now, branch)
+                if len(allocation.tasks(event)) <= remaining:
+                    plan = allocation.plan(
+                        c, event, snapshot, used, p, lead, now, branch
+                    )
+                if not plan and exchange and remaining >= 1:
+                    # Fallback is not evidence for or against a different workflow.
+                    if "workflow" in event:
+                        allocation.gap(
+                            c,
+                            event["id"],
+                            "intelligence",
+                            "workflow could not fit",
+                            len(allocation.tasks(event)),
+                            now,
+                        )
+                    if branch and branch.versions:
+                        branch = None
+                    event["workflow"] = workflow.SINGLE
+                    plan = allocation.plan(c, event, snapshot, used, p, lead, now)
                 if not plan:
                     return
                 layout = plan["seats"]
                 if exchange:
-                    market.open_book(c, event, p, available, layout, branch)
+                    market.open_book(c, event, allowed, available, layout, branch)
+                    event["exchange"]["treasury"] = funds
+                    event["exchange"]["call_allowance"] = remaining
                     event["exchange"]["commons"] = commons.board(c, now, True)
                     if branch:
                         event["exchange"]["programs"] = upgrades.brief(c, branch)
@@ -307,7 +378,8 @@ class Ledger:
                     return 4 if SEATS[lead] == seat else 0
                 return 2 if SEATS[lead] == seat else 1
 
-            if sum(used.values()) + 4 > p["daily_calls"] or any(
+            size = len(layout) if plan else 4
+            if remaining < size or any(
                 used.get(s, 0) + need(s) > p["daily_per_seat"] for s in SEATS
             ):
                 return
@@ -324,7 +396,7 @@ class Ledger:
             key = uuid.uuid4().hex
             c.execute(
                 "UPDATE events SET status='working',lease=?,until_ts=?,attempt=attempt+1,error=NULL WHERE id=?",
-                (key, now + 900, row["id"]),
+                (key, now + max(900, size * 200), row["id"]),
             )
             memory = self.history(c)
             older = search(c, event["signal"], 3, {x["source"] for x in memory}, branch)
@@ -392,10 +464,10 @@ class Ledger:
                 or c.execute(
                     "SELECT count(*) FROM usage WHERE lease=?", (job["key"],)
                 ).fetchone()[0]
-                >= 4
+                >= (len(job["plan"]["seats"]) if job.get("plan") else 4)
             ):
                 raise RuntimeError("quota exhausted")
-            fleet.charge(c, job, seat, now)
+            fleet.charge(c, job, seat, now, slot)
             allocation.charge(c, job, seat, now, slot)
             c.execute(
                 "INSERT INTO usage VALUES(?,?,?,?)",
@@ -406,13 +478,20 @@ class Ledger:
         with self.db() as c:
             self.check(c, job, now)
             spend = costs(job["event"], record["decision"]["allocation"])
+            if (
+                spend["cash"]
+                > treasury.position(c, job["policy"], self.outstanding(c)[0])["free"]
+            ):
+                raise ValueError("settlement changed available capital")
             if spend != record["reserved"]:
                 raise ValueError("bad reservation")
             record["resource_holds"] = inventory.reserve(
                 c, job, record["decision"]["allocation"], now
             )
-            if "exchange" in job["event"]:
+            if "exchange" in job["event"] or "lab" in job["event"]:
                 commons.capture(c, job["event"]["id"], record, now)
+                commons.acknowledge(c, job, record)
+            if "exchange" in job["event"]:
                 market.commit(c, job["event"]["id"], record, now)
                 frontier.capture(c, job["event"], record, now)
                 upgrades.finish(c, job, record, now)
@@ -476,7 +555,8 @@ class Ledger:
             ).rowcount:
                 raise ValueError("expected failed event")
 
-    def resolve(self, event, ref, gross, cost, note):
+    def resolve(self, event, ref, gross, cost, note, *, now=None):
+        now = int(time.time()) if now is None else now
         ref = ref.strip()
         if (
             not ref
@@ -495,10 +575,10 @@ class Ledger:
                 raise ValueError("unknown decision")
             c.execute(
                 "INSERT INTO receipts VALUES(?,?,?,?,?,?)",
-                (event, ref, gross, cost, note, int(time.time())),
+                (event, ref, gross, cost, note, now),
             )
             c.execute("UPDATE events SET status='settled' WHERE id=?", (event,))
-            upgrades.feedback(c, event, int(time.time()))
+            upgrades.feedback(c, event, now)
 
     def release(self, event):
         with self.db() as c:
@@ -507,6 +587,35 @@ class Ledger:
                 (event,),
             ).rowcount:
                 raise ValueError("expected open paper reservation")
+
+    def access(self, now=None):
+        """One local observation. Never probe providers or return credentials."""
+        now = int(time.time()) if now is None else now
+        with self.db() as c:
+            version, p = self.current(c)
+            held = self.outstanding(c)
+            meters = fleet.status(c, now)
+            observed = inventory.current(c, now)
+            exchange = market.enabled(c) and p["arm"] == "civilization"
+            return dict(
+                as_of=now,
+                paused=self.paused(c),
+                policy_version=version,
+                objective=p["goal"],
+                paper_only=True,
+                external_writes=False,
+                market=exchange,
+                upgrades=upgrades.mode(c),
+                frontier=frontier.enabled(c),
+                sources=library.catalog(c),
+                treasury=treasury.position(c, p, held[0]),
+                hours_free=max(0, p["hours"] - held[1]),
+                daily_calls=p["daily_calls"],
+                daily_per_provider=p["daily_per_seat"],
+                cadence=cadence.summary(c, now, p),
+                profiles=fleet.public(meters) if meters else [],
+                inventory=inventory.compact(observed) if observed else None,
+            )
 
     def snapshot(self):
         with self.db() as c:
@@ -538,6 +647,7 @@ class Ledger:
                 reservations=rows(
                     "SELECT holds.* FROM holds JOIN events ON events.id=holds.event WHERE status='decided'"
                 ),
+                treasury=treasury.position(c, p, self.outstanding(c)[0]),
                 outstanding=list(self.outstanding(c)),
                 events=rows("SELECT id,status,due,attempt,error FROM events"),
                 calls=rows("SELECT seat,count(*) AS attempts FROM usage GROUP BY seat"),

@@ -113,6 +113,7 @@ def snapshot(c):
       count(r.event) settled, sum(r.gross-r.cost) reported_net
       FROM enterprises e LEFT JOIN listings l ON e.id=l.firm
       LEFT JOIN receipts r ON r.event=l.event AND l.won=1
+        AND (SELECT count(*) FROM listings z WHERE z.event=l.event AND z.won=1)=1
       GROUP BY e.id ORDER BY e.updated DESC,e.id""")
     ]
     index = {f["id"]: f for f in firms}
@@ -224,7 +225,7 @@ Only agent-founded firms can be merged or closed. This affects internal listings
 Ask only for available paper cash, hours and exact fresh free resource units for this step. Zero is normal.
 Return JSON only, under 190 words. Each text field except partner is required.
 {"firm":"slug","venture":"name","action":"run","partner":"","case":"economics and test","offer":"capability","need":"request","stop":"stop rule","cash":0,"hours":0,"resources":{}}"""
-CLEAR = """Clear the market. Choose one feasible bid by numeric id or 0 to wait. Compare incremental risk-adjusted net cash,
+CLEAR = """Clear the market. Choose one feasible bid by numeric id or 0 to wait. Apply the current owner objective. Consider incremental risk-adjusted net cash,
 failure cost, time to cash, evidence and shared benefits. Discount unsupported forecasts. Honor commitments. You may combine ideas.
 Build the actual best internal deliverable now. Never claim external execution or invented research. Cite other bids used by id.
 If a resource is the bottleneck, compare a no-purchase option first. Optionally request one owner review under a listed supply category.
@@ -333,7 +334,7 @@ def trade(job, invoke, lookup=None):
                 packet += "\nPublic evidence: " + encode(event["frontier"])
         elif i == 1 and book["leader"]:
             task = (
-                "First investigate a further profitable step for "
+                "Assess whether the current objective still favors "
                 + book["leader"]
                 + ". Bid elsewhere if a better use exists."
             )
@@ -512,7 +513,11 @@ def commit(c, event, record, now):
         if not b or b["action"] == "pass":
             continue
         k = b["firm"]
-        won = int(row["id"] == d["winner"])
+        won = (
+            int(row["id"] in d["winners"])
+            if record["arm"] == "workflow"
+            else int(row["id"] == d["winner"])
+        )
         c.execute(
             "INSERT OR IGNORE INTO enterprises VALUES(?,?,?,?,?,'listed',?,?,NULL)",
             (
@@ -557,7 +562,7 @@ def commit(c, event, record, now):
                 (k,),
             )
             d["request"] = None
-        if state == "active":
+        if state == "active" and record["arm"] == "market":
             lab.propose(c, event, k, d, now)
     if d.get("request"):
         firm = record["board"][d["winner"] - 1]["bid"]["firm"] if d["winner"] else "all"

@@ -46,6 +46,8 @@ def skill(text, default):
 
 
 def tasks(event):
+    if "workflow" in event:
+        return ["work/" + n["id"] for n in event["workflow"]["steps"]]
     if "lab" in event:
         plan = event["lab"]["plan"]
         kind = plan["test"]["kind"]
@@ -238,6 +240,7 @@ def plan(c, event, snapshot, used, p, lead, now, branch=None):
     # The marginal price is specific to the required group size and shared pool.
     choices = {}
     for seat in order:
+        assigned = Counter()
         for n in range(1, len(labels) + 1):
             if used.get(seat, 0) + n > p["daily_per_seat"]:
                 break
@@ -249,7 +252,10 @@ def plan(c, event, snapshot, used, p, lead, now, branch=None):
                     for x in snapshot["profiles"]
                     if not x.get("issue")
                     and x["provider"] == seat
-                    and (x["pool_cap"] is None or x["pool_calls"] + n <= x["pool_cap"])
+                    and (
+                        x["pool_cap"] is None
+                        or x["pool_calls"] + assigned[x["pool"]] < x["pool_cap"]
+                    )
                 ]
                 if not profiles:
                     break
@@ -263,17 +269,47 @@ def plan(c, event, snapshot, used, p, lead, now, branch=None):
                         x["alias"],
                     ),
                 )
+                assigned[best["pool"]] += 1
                 choices[seat, n] = (best["alias"], prices[best["pool"]])
     best = None
     alternatives = []
     features = []
     feasible = 0
-    for layout in itertools.product(order, repeat=len(labels)):
+
+    def layouts():
+        if len(labels) <= 6:
+            yield from itertools.product(order, repeat=len(labels))
+            return
+        # Bound search for large proposed organizations. Try each provider order.
+        for preference in itertools.permutations(order):
+            counts = Counter()
+            layout = []
+            for task in labels:
+                feasible = [s for s in preference if (s, counts[s] + 1) in choices]
+                if not feasible:
+                    return
+                seat = max(
+                    feasible,
+                    key=lambda s: value(
+                        memory.get((model(s), task), {}),
+                        choices[s, counts[s] + 1][1],
+                        mode,
+                    )
+                    - 0.035 * counts[s],
+                )
+                counts[seat] += 1
+                layout.append(seat)
+            yield tuple(layout)
+
+    for layout in layouts():
         counts = Counter(layout)
         if any((s, n) not in choices for s, n in counts.items()):
             continue
         feasible += 1
-        fee = {s: choices[s, n][1] for s, n in counts.items()}
+        fee = {
+            s: sum(choices[s, i][1] for i in range(1, n + 1)) / n
+            for s, n in counts.items()
+        }
         scores = [
             value(memory.get((model(s), t), {}), fee[s], mode)
             for s, t in zip(layout, labels)
@@ -347,7 +383,15 @@ def plan(c, event, snapshot, used, p, lead, now, branch=None):
         )
         return None
     _, layout, counts, team, team_key, fee = best
-    routes = {s: choices[s, n][0] for s, n in counts.items()} if snapshot else {}
+    routes = {}
+    if snapshot:
+        for seat in counts:
+            slots = [i for i, s in enumerate(layout) if s == seat]
+            aliases = [choices[seat, n + 1][0] for n in range(len(slots))]
+            if len(set(aliases)) == 1:
+                routes[seat] = aliases[0]
+            else:
+                routes.update({str(i): alias for i, alias in zip(slots, aliases)})
     return dict(
         seats=layout,
         routes=routes,
@@ -385,7 +429,7 @@ def charge(c, job, seat, now, slot):
             str(slot),
             now,
             model(seat),
-            job["routes"].get(seat),
+            job["routes"].get(str(slot), job["routes"].get(seat)),
             plan["tasks"][slot],
             1,
             plan["mode"],
@@ -409,7 +453,9 @@ def finish(c, job, record, now):
         for slot in range(len(plan["seats"])):
             board = record["board"]
             peer = None
-            if slot < len(board):
+            if "workflow" in job["event"]:
+                peer = None
+            elif slot < len(board):
                 # Self-citations are never a vote. Losing work has no economic attribution.
                 if plan["seats"][slot] != record["chair"]:
                     peer = int(slot + 1 in d["use"])

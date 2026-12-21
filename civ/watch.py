@@ -82,6 +82,9 @@ def tick(db, refresh, after, monitor=None, clock=lambda: int(time.time()), run=s
         poll = monitor is not None and now - last >= 900
         if poll:
             cadence.remember(c, "monitor_attempt", now, True)
+    from . import library
+
+    library.poll(db, now)
     frontier.poll(db, now)
     if poll:
         try:

@@ -4,7 +4,7 @@ import json
 import secrets
 import time
 
-from . import rules
+from . import rules, workflow
 from .council import encode
 
 SCHEMA = """
@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS observations(
  version INTEGER, event TEXT, stamp INTEGER, changed INTEGER, used INTEGER, delta REAL,
  valid INTEGER, guard INTEGER, PRIMARY KEY(version,event));
 """
-GUIDE = """
+GUIDE = (
+    """
 You can also improve the market itself. If you identify an inefficiency, optionally add
 "upgrade":{"module":"team","source":"...","hypothesis":"observed problem, expected gain, failure mode"}.
 Write a new ranking program for ONE listed module. Highest score wins. Use the current source or start from scratch.
@@ -37,6 +38,8 @@ For a change outside those modules, the steward may instead provide an inert dra
 Optional "extension":{"title":"change and rationale","source":"standalone Python function or pseudocode","test":"specific acceptance test"}.
 Do not include personal data or secrets. No external actions. The draft will never run automatically.
 """
+    + workflow.GUIDE
+)
 
 
 def mode(c):
@@ -107,8 +110,7 @@ def summary(c):
                 observations=[
                     dict(o)
                     for o in c.execute(
-                        """SELECT o.*,p.independent_uses,p.seconds FROM observations o
-                        LEFT JOIN program_results p USING(version,event)
+                        """SELECT o.*,p.independent_uses,p.seconds,r.gross-r.cost AS net FROM observations o LEFT JOIN program_results p USING(version,event) LEFT JOIN receipts r ON r.event=o.event
                         WHERE o.version=? ORDER BY o.rowid DESC LIMIT 12""",
                         (r["id"],),
                     )
@@ -149,7 +151,17 @@ def branch(c, now):
                 "SELECT count(*) FROM observations WHERE version=? AND changed=1",
                 (trial["id"],),
             ).fetchone()[0]
-            turn = bool(count % 2)
+            if count >= 6:
+                # While waiting for receipts, only the incumbent may act.
+                versions.pop(trial["module"])
+                if trial["parent"]:
+                    versions[trial["module"]] = dict(
+                        c.execute(
+                            "SELECT * FROM programs WHERE id=?", (trial["parent"],)
+                        ).fetchone()
+                    )
+            else:
+                turn = bool(count % 2)
     return rules.Branch(versions, turn)
 
 
@@ -161,6 +173,7 @@ def brief(c, branch):
             )
             for k, fields in rules.FIELDS.items()
         },
+        workflow=branch.versions.get("workflow", {}).get("source", "base"),
         accepting=mode(c) == "on" and not current(c, "trial"),
         recent=[
             dict(r)
@@ -200,12 +213,30 @@ def compete(c, event, record, now):
             }:
                 raise ValueError
             name, src, why = (patch[k] for k in ("module", "source", "hypothesis"))
+            if name == "workflow":
+                src = workflow.parse(src)
+                if src != "base":
+                    policy = json.loads(
+                        c.execute(
+                            "SELECT spec FROM policy ORDER BY version DESC LIMIT 1"
+                        ).fetchone()[0]
+                    )
+                    from . import cadence
+
+                    budget = cadence.config(c)
+                    cap = min(policy["daily_calls"], 3 * policy["daily_per_seat"])
+                    if budget:
+                        cap = min(cap, budget["day"] * 4, budget["week"] * 4)
+                    if len(json.loads(src)["steps"]) > cap:
+                        raise ValueError("exceeds full daily allowance")
+                    preview = workflow.preview(json.loads(src))
             if (
                 not all(isinstance(x, str) and x.strip() for x in (name, src, why))
                 or len(why) > 480
             ):
                 raise ValueError
-            rules.build(name, src)
+            if name != "workflow":
+                rules.build(name, src)
         except ValueError:
             record.setdefault("invalid_upgrades", []).append(author)
             continue
@@ -225,7 +256,15 @@ def compete(c, event, record, now):
             ).fetchone()
         ):
             continue
-        result = rules.compare(name, before, src, seed)
+        result = (
+            dict(
+                passed=True,
+                lower=0,
+                **(preview if src != "base" else {"steps": 4}),
+            )
+            if name == "workflow"
+            else rules.compare(name, before, src, seed)
+        )
         v = c.execute(
             """INSERT INTO programs(parent,module,source,before,event,author,hypothesis,created,test)
              VALUES(?,?,?,?,?,?,?,?,?)""",
@@ -243,7 +282,7 @@ def compete(c, event, record, now):
                 c,
                 v,
                 "trial",
-                "Passed simulation. Compare on alternating market rounds.",
+                "Compare against the incumbent on alternating rounds. Await independent outcomes.",
                 now,
             )
 
@@ -263,7 +302,7 @@ def observe(c, r, event, entries, valid, now):
         WHERE o.version=? AND o.changed=1 ORDER BY o.rowid DESC LIMIT 6""",
         (v,),
     ).fetchall()
-    if guard or (used and valid < 2):
+    if guard or (r["module"] != "workflow" and used and valid < 2):
         revert(
             c,
             r,
@@ -282,17 +321,12 @@ def observe(c, r, event, entries, valid, now):
 
             useful = total("independent_uses", 1) >= total("independent_uses", 0)
             bounded = total("seconds", 1) <= 1.5 * total("seconds", 0) + 3
-            if gain >= 1 and integrity >= 0 and useful and bounded:
-                if r["parent"]:
-                    transition(
-                        c, r["parent"], "retired", "Succeeded by a tested program", now
-                    )
-                transition(
-                    c,
-                    v,
-                    "live",
-                    "Six changed decisions, better proxy, stable valid bids and independent use within time tolerance",
-                    now,
+            if r["module"] == "workflow" or (
+                gain >= 1 and integrity >= 0 and useful and bounded
+            ):
+                c.execute(
+                    "UPDATE programs SET reason=? WHERE id=?",
+                    ("Six decisions complete. Waiting for independent settlements.", v),
                 )
             else:
                 revert(c, r, "Live comparison failed to support adoption", now)
@@ -356,8 +390,37 @@ def losses(c, version):
     ).fetchone()[0]
 
 
+def economic_test(c, trial, now):
+    rows = c.execute(
+        """SELECT o.used,r.gross-r.cost AS net,
+             (SELECT count(*) FROM usage u WHERE u.event=o.event) AS calls
+             FROM observations o LEFT JOIN receipts r ON r.event=o.event
+             WHERE o.version=? AND o.changed=1 ORDER BY o.rowid""",
+        (trial["id"],),
+    ).fetchall()
+    if len(rows) != 6 or any(r["net"] is None for r in rows):
+        return
+    if now >= trial["created"] + 14 * 86400:
+        revert(c, trial, "Settlements arrived after trial expiry", now)
+        return
+    parent, child = rows[::2], rows[1::2]
+    if any(a["used"] or not b["used"] for a, b in zip(parent, child)):
+        revert(c, trial, "Incomplete control pairs", now)
+        return
+    a, b = [sum(x["net"] for x in arm) for arm in (parent, child)]
+    n, m = [sum(x["calls"] for x in arm) for arm in (parent, child)]
+    wins = sum(x["net"] > y["net"] for x, y in zip(child, parent))
+    reason = f"Reported net {b} vs {a}, calls {m} vs {n}, {wins}/3 pairs ahead."
+    if b <= 0 or b <= a or wins < 2 or not m or not n or b * n < a * m:
+        revert(c, trial, reason, now)
+        return
+    if trial["parent"]:
+        transition(c, trial["parent"], "retired", "Succeeded by a tested program", now)
+    transition(c, trial["id"], "live", reason, now)
+
+
 def feedback(c, event, now):
-    """Delayed loss evidence can reverse a deployment. Never imply causal attribution."""
+    """Only the settlement path can promote a tested program."""
     for r in c.execute(
         """SELECT p.* FROM programs p JOIN observations o ON p.id=o.version
             WHERE o.event=? AND o.used AND p.state IN ('live','trial')""",
@@ -368,3 +431,13 @@ def feedback(c, event, now):
             if trial and trial["parent"] == r["id"]:
                 revert(c, trial, "Parent failed monitoring", now)
             revert(c, r, "Two linked negative settlements. Attribution uncertain.", now)
+
+    trial = current(c, "trial")
+    if (
+        trial
+        and c.execute(
+            "SELECT 1 FROM observations WHERE version=? AND event=?",
+            (trial["id"], event),
+        ).fetchone()
+    ):
+        economic_test(c, trial, now)

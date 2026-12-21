@@ -288,6 +288,10 @@ def prepare(c, event, now):
     if (
         not row
         or row["state"] not in ("queued", "failed")
+        or c.execute(
+            "SELECT version FROM decisions WHERE event=?", (row["parent"],)
+        ).fetchone()[0]
+        != c.execute("SELECT max(version) FROM policy").fetchone()[0]
         or row["parent_state"] == "released"
         or row["firm_state"] in ("closed", "merged")
         or row["expires"] <= now
@@ -313,13 +317,29 @@ def prepare(c, event, now):
         case=parent["decision"]["case"],
         result=outcome,
     )
+    from . import commons
+
+    event["lab"]["commons"] = commons.board(c, now, True, row["parent"])
+    event["lab"]["prior_evidence"] = (
+        commons.research(c, plan["hypothesis"][:480], 3)
+        if not commons.SECRET.search(plan["hypothesis"])
+        else []
+    )
     return len(plan["roles"]) + 1
 
 
 def execute(job, invoke):
     packet = job["event"]["lab"]
     order = packet["seats"]
-    base = RULES + "\nOwner objective and constraints: " + job["policy"]["goal"] + "\n"
+    from . import commons
+
+    base = (
+        RULES
+        + commons.GUIDE
+        + "\nOwner objective and constraints: "
+        + job["policy"]["goal"]
+        + "\n"
+    )
     context = encode({k: v for k, v in packet.items() if k not in ("result", "seats")})
 
     if job["event"].get("frontier"):
@@ -394,6 +414,7 @@ Return JSON {"work":"usable output","risk":"one failure mode","need":"missing ev
             bid=dict(
                 venture=packet["firm"],
                 case=packet["plan"]["roles"][i],
+                commons=reply.get("commons"),
                 offer=reply["work"],
                 need=reply["need"],
                 stop=reply["risk"],
@@ -426,6 +447,8 @@ Cite only worker ids actually used.\nRecords: """
     ):
         raise ValueError("bad team credit")
     d = dict(
+        commons=report.get("commons"),
+        acknowledge=report.get("acknowledge"),
         venture=packet["firm"],
         allocation={"test": 1},
         forecast=0,

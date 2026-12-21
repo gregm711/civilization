@@ -13,6 +13,7 @@ def step(store, brain=None, clock=lambda: int(time.time())):
     try:
         p = job["policy"]
         selected = {}
+        clients = {}
         if brain is None:
             if job["routes"]:
                 selected = fleet.selected(store, job["routes"])
@@ -21,11 +22,18 @@ def step(store, brain=None, clock=lambda: int(time.time())):
             else:
                 for s in SEATS:
                     verify(s)
-            brain = Subscription(profiles=selected)
+            brain = Subscription(
+                profiles={k: v for k, v in selected.items() if not k.isdigit()}
+            )
+            clients = {
+                k: Subscription(profiles={p["provider"]: p})
+                for k, p in selected.items()
+                if k.isdigit()
+            }
 
         def charge(seat, slot=None):
             if selected:
-                fleet.verify_identity(store, selected[seat])
+                fleet.verify_identity(store, selected[fleet.route_key(job, seat, slot)])
             store.charge(job, seat, clock(), slot)
 
         def invoke(seat, slot, prompt):
@@ -35,7 +43,7 @@ def step(store, brain=None, clock=lambda: int(time.time())):
                 raise RuntimeError("allocation check failed") from e
             started = time.monotonic()
             try:
-                return brain(seat, prompt)
+                return clients.get(str(slot), brain)(seat, prompt)
             finally:
                 job.setdefault("seconds", {})[str(slot)] = round(
                     time.monotonic() - started, 3
@@ -52,7 +60,12 @@ def step(store, brain=None, clock=lambda: int(time.time())):
                 with store.db() as c:
                     return commons.research(c, query, 2)
 
-            record = market.trade(job, invoke, lookup)
+            if "workflow" in job["event"]:
+                from . import workflow
+
+                record = workflow.execute(job, invoke, lookup)
+            else:
+                record = market.trade(job, invoke, lookup)
         else:
             record = deliberate(
                 job["event"],
@@ -63,7 +76,9 @@ def step(store, brain=None, clock=lambda: int(time.time())):
                 charge,
                 p["goal"],
             )
-        record["calls"] = getattr(brain, "calls", [])
+        record["calls"] = list(getattr(brain, "calls", [])) + [
+            x for client in clients.values() for x in getattr(client, "calls", [])
+        ]
         store.finish(job, record, clock())
         return record
     except Exception as exc:

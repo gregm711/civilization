@@ -4,6 +4,10 @@ A private, local experiment in organizing three frontier models around one owner
 
 **Paper mode.** The runtime allocates hypothetical capacity. It has read-only resource collectors. It can spend subscription quota, generate proposals and record outcomes supplied by the operator. It cannot establish demand or verify collections by itself.
 
+## Headless operation
+
+[Inspect access and test alternative organizations](INSTITUTIONS.md). Run `python3 -m civ.sandbox` for a JSON replay, or `python3 -m civ --db "$DB" access` for the current local policy, available resources and recorded quota readings. Neither dispatches model calls. The owner can delegate paper reinvestment and register additional research sources.
+
 ## Shared research and changing resources
 
 Open the [shared notebook](proof/commons.html) and [capital and capacity replay](proof/loop.html) locally. Agents can ask questions, retrieve earlier evidence, challenge findings and request owner help through the same conversation. The offline trial shows how changing goals, collections, confirmed supply and owner limits affect the next decision. [Run or customize the trial](LOOP.md) without turning on the watcher.
@@ -14,7 +18,7 @@ Open the [shared notebook](proof/commons.html) and [capital and capacity replay]
 
 ## Open market
 
-[Enable the exchange](MARKET.md) to run with an empty portfolio or a mix of existing and agent-founded ventures. Three bids compete for a work slot. Enterprises publish offers and needs, collaborate across rounds and request investments. The Market tab separates reported results from proposed expansion. Private data stays in the owner ledger. Winning ventures can [recruit a follow-up team and test a hypothesis](MARKET.md#what-happens-after-a-win). You can also [compare a candidate model](MARKET.md#compare-a-candidate-model) before changing production selectors.
+[Enable the exchange](MARKET.md) to run with an empty portfolio or a mix of existing and agent-founded ventures. The default auction takes three bids. Agent-designed workflows can replace it and fund several projects together. Enterprises publish offers and needs, collaborate across rounds and request investments. The Market tab separates reported results from proposed expansion. Private data stays in the owner ledger. Winning ventures can [recruit a follow-up team and test a hypothesis](MARKET.md#what-happens-after-a-win). You can also [compare a candidate model](MARKET.md#compare-a-candidate-model) before changing production selectors.
 
 ## Test capability assumptions
 

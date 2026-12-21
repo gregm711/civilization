@@ -85,8 +85,8 @@ def counts(c, now, p):
             min(
                 limits["day"] - today_rounds,
                 limits["week"] - week_rounds,
-                (day_cap - b) // 4,
-                (week_cap - a) // 4,
+                (day_cap - b + 3) // 4,
+                (week_cap - a + 3) // 4,
             ),
         ),
         today_rounds=today_rounds,
@@ -169,6 +169,19 @@ def first(c, now):
     ).fetchone()
 
 
+def reserve_rounds(s):
+    return max(0, min(2, s["day"] - 1, s["week"] - 1, (s["day_cap"] - 1) // 4))
+
+
+def discretionary(s, lane):
+    reserve = (
+        reserve_rounds(s)
+        if lane == "explore"
+        else int(lane == "signal" and s["day_cap"] >= 8)
+    )
+    return max(0, s["remaining"] - 4 * reserve)
+
+
 def gate(c, now, p, lane):
     s = counts(c, now, p)
     if not s:
@@ -189,8 +202,13 @@ def gate(c, now, p, lane):
     if lane == "explore":
         if not s["explore"]:
             return "signals only"
-        if available_rounds < 3:
-            return "holding two rounds for new evidence"
+        from .market import enabled
+
+        # A small exchange may choose a one-call investigation. Preserve emergency
+        # slots when they actually fit, instead of excluding all initiative.
+        reserve = reserve_rounds(s) if enabled(c) else 2
+        if available_rounds <= reserve:
+            return "holding remaining rounds for new evidence"
         if now < initiative(c, now)[0]:
             return "exploration cooldown"
     if lane == "signal" and available_rounds < 2 and s["day_cap"] >= 8:

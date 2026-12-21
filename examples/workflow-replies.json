@@ -1,0 +1,11 @@
+{
+  "research": {"work": "The archive suggests a $3 cost per offer.", "search": "prior delivery costs"},
+  "retention": {
+    "work": "Use one slot for renewals.", "lesson": "Measure retention separately.", "next": "Review payment.", "stop": "No demand.",
+    "actions": [{"firm": "renewals", "venture": "Renewal desk", "cash": 3, "resources": {"offers": 1}}]
+  },
+  "sales": {
+    "work": "Use three slots for acquisition.", "lesson": "Cap cost.", "next": "Review payments.", "stop": "Insufficient margin.",
+    "actions": [{"firm": "sales", "venture": "New business", "cash": 9, "resources": {"offers": 3}}]
+  }
+}

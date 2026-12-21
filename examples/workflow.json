@@ -1,0 +1,8 @@
+{
+  "name": "Research followed by two independent desks",
+  "steps": [
+    {"id":"research","task":"Check the historical demand and fulfillment records. Identify an untested assumption.","query":"freight cost"},
+    {"id":"retention","task":"Use the evidence to choose and prepare one retention experiment if justified.","after":["research"]},
+    {"id":"sales","task":"Pursue an independent acquisition opportunity. Leave room for the retention desk.","after":["research"]}
+  ]
+}

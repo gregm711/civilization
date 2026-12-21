@@ -37,7 +37,14 @@ def main():
             mode.add_argument(
                 "--pulse-hours", type=int, choices=range(1, 169), metavar="1..168"
             )
+    cmds.add_parser("access")
     cmds.add_parser("research").add_argument("query")
+    docs = cmds.add_parser("library")
+    docs.add_argument("name", nargs="?")
+    source = docs.add_mutually_exclusive_group()
+    source.add_argument("--file", type=Path)
+    source.add_argument("--url")
+    source.add_argument("--remove", action="store_true")
     cmds.add_parser("commons")
     cmds.add_parser("contribute").add_argument("file", type=Path)
     cmds.add_parser("find").add_argument("terms")
@@ -115,7 +122,18 @@ def main():
         demo()
         return
     db = Ledger(a.db)
-    if a.cmd == "frontier":
+    if a.cmd == "library":
+        from . import library
+
+        if a.name or a.file or a.url is not None or a.remove:
+            if not a.name or not (a.file or a.url or a.remove):
+                parser.error("provide a name and one of --file, --url or --remove")
+            library.register(
+                db, a.name, a.file.read_text() if a.file else None, url=a.url
+            )
+        with db.db() as c:
+            print(json.dumps(library.catalog(c), indent=2))
+    elif a.cmd == "frontier":
         from . import frontier
 
         if a.action in ("on", "off"):
@@ -201,6 +219,8 @@ def main():
             if db.queue(json.loads(a.file.read_text()), a.due)
             else "already known"
         )
+    elif a.cmd == "access":
+        print(json.dumps(db.access(), indent=2, ensure_ascii=False))
     elif a.cmd == "status":
         print(json.dumps(db.snapshot(), indent=2, ensure_ascii=False))
     elif a.cmd in ("commons", "research", "contribute"):

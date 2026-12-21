@@ -26,6 +26,7 @@ def claim(db, provider, now):
             or not cadence.config(c)
             or db.paused(c)
             or cadence.gate(c, now, p, "owner")
+            or cadence.counts(c, now, p)["remaining"] < 4
         ):
             raise ValueError(
                 "requires active metered budget with one full round available"

@@ -369,7 +369,7 @@ check its trigger against the dated evidence, reconsider a past rejection if fac
 
 def capture(c, event, record, now):
     evidence = event.get("frontier")
-    if not evidence:
+    if not evidence or not record["board"]:
         return
     b = record["board"][0].get("bid", {})
     claim = b.get("frontier")
