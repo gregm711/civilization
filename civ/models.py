@@ -76,6 +76,24 @@ def parse(text):
     return data
 
 
+def claude_result(out, model):
+    """Accept a result object or Claude Code's verbose event stream."""
+    response = json.loads(out)
+    if isinstance(response, list):
+        results = [
+            r for r in response if isinstance(r, dict) and r.get("type") == "result"
+        ]
+        if len(results) != 1:
+            raise ValueError("expected one Claude result")
+        response = results[0]
+    if not isinstance(response, dict) or not isinstance(response.get("result"), str):
+        raise ValueError("missing Claude result")
+    reported = sorted(response.get("modelUsage", {}))
+    if response.get("is_error") or (reported and model not in reported):
+        raise RuntimeError("Claude failed or changed the requested model")
+    return response["result"], reported
+
+
 class Subscription:
     def __init__(self, models=None, profiles=None):
         self.profiles = profiles or {}
@@ -188,11 +206,7 @@ class Subscription:
             if seat == "codex":
                 out = target.read_text()
             elif seat == "claude":
-                response = json.loads(out)
-                reported = sorted(response.get("modelUsage", {}))
-                if response.get("is_error") or (reported and model not in reported):
-                    raise RuntimeError("Claude failed or changed the requested model")
-                out = response["result"]
+                out, reported = claude_result(out, model)
             self.calls.append(
                 dict(
                     seat=seat,

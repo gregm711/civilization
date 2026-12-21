@@ -377,3 +377,27 @@ class ModelRefreshTests(unittest.TestCase):
                     with self.assertRaises(RuntimeError):
                         client(seat, "test")
                     self.assertEqual(process.call_count, 2)
+
+    def test_verbose_claude_output(self):
+        from civ.models import claude_result
+
+        model = "claude-opus-5-6"
+        row = dict(type="result", result='{"review":"ok"}', modelUsage={model: {}})
+        output = [
+            dict(type="system", subtype="init", model=model),
+            dict(type="assistant"),
+            row,
+            dict(type="system"),
+        ]
+        self.assertEqual(
+            claude_result(json.dumps(output), model), (row["result"], [model])
+        )
+        for bad in ([], output[:2], [row, row], [dict(type="result")]):
+            with self.assertRaises(ValueError):
+                claude_result(json.dumps(bad), model)
+        for bad in (
+            row | dict(is_error=True),
+            row | dict(modelUsage={"claude-sonnet-5": {}}),
+        ):
+            with self.assertRaises(RuntimeError):
+                claude_result(json.dumps([bad]), model)
