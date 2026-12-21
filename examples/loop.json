@@ -1,0 +1,11 @@
+{
+  "seed": 101,
+  "changes": [
+    {"day": 1, "auto": false, "expansion": 72},
+    {"day": 6, "approve": 1},
+    {"day": 9, "add_cash": 150, "goal": "revenue"},
+    {"day": 13, "contacts": 2, "daily_spend": 18},
+    {"day": 17, "goal": "conserve"},
+    {"day": 20, "goal": "profit", "daily_spend": 120, "contacts": 14, "observed": {"contacts": 10}, "auto": true}
+  ]
+}

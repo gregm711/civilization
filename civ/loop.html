@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>Civilization · Capital and capacity</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6ef;color:#163a32;font:15px/1.5 system-ui}
+main{max-width:1080px;margin:auto;padding:24px 5% 56px}header,.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid #ccd6cc}header b{font:600 22px Georgia}
+small{font:600 11px/1.45 monospace;letter-spacing:1px;text-transform:uppercase;color:#4c6c60}
+h1,h2,p{margin:0}h1,h2,strong{font:normal 30px/1.1 Georgia;letter-spacing:-.5px}h1{font-size:clamp(36px,5vw,56px);margin:23px 0 10px}p{color:#456359;margin:7px 0 16px}
+section{padding:24px;margin:18px 0;border:1px solid #dae1d8;border-radius:15px;background:white}
+.dark{color:white;background:#123e35}.dark p,.dark small{color:#c5e3d7}strong{display:block;margin:6px 0}
+select,input{max-width:100%;background:white;color:inherit;font:inherit;padding:10px;border-radius:8px;border:1px solid #becfc3}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}#chart{height:135px;display:flex;gap:4px;margin:20px 0 8px}
+button{cursor:pointer;flex:1;position:relative;display:flex;align-items:flex-end;background:#27564c;border-radius:4px;padding:0;border:0;min-width:0}
+button i{display:block;position:absolute;width:100%;bottom:0;border-radius:3px}button[aria-pressed=true]{outline:2px solid white;outline-offset:1px}
+#day{width:100%;padding:0;accent-color:#d1e79b}.legend{font:13px system-ui;color:#dbefe6;display:flex;gap:15px;flex-wrap:wrap}
+.item{padding:14px 0;border-top:1px solid #dce3da;overflow-wrap:anywhere}.item p{margin:4px 0}
+.badge{background:#e1eee4;padding:5px 10px;font-size:13px;border-radius:6px;color:#214833}footer{color:#597065;font-size:13px}
+@media(max-width:640px){section{padding:15px}strong{font-size:24px}.grid{grid-template-columns:repeat(2,1fr)}#chart{gap:2px}h2{font-size:25px}}
+</style></head><body><main>
+<header><b>✳ Civilization</b><small>Offline · fictional USD</small></header>
+<h1>Where does the next dollar go?</h1>
+<p>Replay a month of selling, collecting and reinvesting. Move through the days to see how an owner decision or a change in supply affects the next allocation.</p>
+<div class="row"><label for="scenario">Simulated scenario</label><select id="scenario"></select></div>
+<section class="dark">
+<div class="row"><h2 id="date"></h2><span id="goal"></span></div>
+<p id="rule"></p><div class="grid" id="stats"></div>
+<div id="chart"></div><div class="legend"><span style="color:#a0bdb0">■ Observed offer capacity</span><span style="color:#f4bc73">■ Allowed</span><span style="color:#7ce0c3">■ Used</span></div>
+<input type="range" min="1" max="32" value="8" id="day" aria-label="Day in simulation">
+<div class="row"><small>Day 1</small><small>Day 28 · selling ends</small><small>Day 32</small></div>
+</section>
+<section><h2>Operating limits</h2><p id="position"></p><div id="limits"></div></section>
+<section><h2>What did the investment earn?</h2><p>For each purchase, compare cash with a second run that skips it. Both runs face the same buyers and policy changes. The comparison ends when the lease’s orders settle. Later results can still change.</p><div id="trials"></div></section>
+<section><div class="row"><h2>Shared history</h2><input id="find" type="search" aria-label="Search records" placeholder="Search decisions and evidence"></div>
+<p>Choose a record to inspect that day. The history includes the entire replay.</p><div id="records"></div></section>
+<footer>Scripted firms and fictional demand. No connected services or model calls. Prices, timing and unit economics are illustrative. Customer receipts are separate from owner contributions. Shared capacity costs are deducted once at the portfolio level.</footer>
+</main><script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id), run=()=>data[$('scenario').value], usd=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0});
+const put=(p,tag,t='',c='')=>{const x=document.createElement(tag);x.textContent=t;x.className=c;p.append(x);return x};
+function clear(id){const p=$(id);p.replaceChildren();return p}
+function line(p,name,t){const x=put(p,'div','','item row');put(x,'b',name);put(x,'span',t)}
+function jump(day){$('day').value=day;show()}
+function show(){
+ const r=run(),x=r.days[+$('day').value-1],p=x.authorization,stats=clear('stats');
+ $('date').textContent='Day '+x.day+' of 32';
+ $('goal').textContent='Goal · '+({profit:'Grow net collections',revenue:'Grow revenue',conserve:'Conserve cash'})[x.goal];
+ $('rule').textContent='Policy '+x.version+' · '+p.reinvest+'% reinvestment · '+usd(p.expansion)+' expansion limit · '+(p.auto?'Delegated purchases':'Owner decides purchases');
+ for(const [label,value] of [['Closing cash',x.cash],['Owner capital',x.capital],['Operating net',x.net],['Protected target',x.protected],['Leases paid to date',x.invested],['Before sales · available',x.available]]){
+ const a=put(stats,'div');put(a,'small',label);put(a,'strong',usd(value))}
+ for(const b of $('chart').children)b.setAttribute('aria-pressed',b.title.startsWith('Day '+x.day+' ·'));
+ $('position').textContent='Inventory revision '+x.revision+' · '+(x.binding?'Closest limit reached on '+x.binding:'No clear expansion signal today')+'. Existing delivery commitments come first.';
+ const lim=clear('limits');
+ line(lim,'Daily offers',x.offers+' used · '+x.grants.contacts+' allowed · '+x.supply.contacts+' observed');
+ line(lim,'Deliveries',x.deliveries+' completed · '+x.grants.deliveries+' slots for new commitments · '+x.supply.deliveries+' observed');
+ line(lim,'Daily spending',usd(x.spent)+' used · '+usd(p.daily_spend)+' limit');
+ line(lim,'Collected after refunds',usd(x.collected));line(lim,'Remaining for expansion before sales',usd(x.investable));
+}
+function historyList(){
+ const box=clear('records'),q=$('find').value.toLowerCase();
+ for(const n of run().audit){
+ if(!(n.body+' '+n.basis+' '+n.author).toLowerCase().includes(q))continue;
+ const a=put(box,'div','','item');const b=put(a,'button','Day '+n.day+' · '+n.author+' · #'+n.ref,'badge');b.onclick=()=>{jump(n.day);$('date').scrollIntoView()};
+ put(a,'b',n.body);put(a,'p',n.basis)}
+ if(!box.children.length)put(box,'p','No matching records.');
+}
+function render(){
+ const r=run(),bars=clear('chart'),max=Math.max(1,...r.days.map(d=>d.supply.contacts));
+ for(const d of r.days){
+ const b=put(bars,'button');b.title='Day '+d.day+' · '+d.offers+' offers';b.setAttribute('aria-label',b.title);b.onclick=()=>jump(d.day);
+ for(const [n,c] of [[d.supply.contacts,'#809e92'],[d.grants.contacts,'#f4bc73'],[d.offers,'#7ce0c3']]){
+ const i=put(b,'i');i.style.height=n/max*100+'%';i.style.background=c}}
+ const t=clear('trials');line(t,'Portfolio net after all costs',usd(r.net));
+ for(const v of r.requests){
+ const a=put(t,'div','','item');put(a,'b','Day '+v.day+' · '+v.label+' · '+usd(v.cost)+' · '+v.state);
+ put(a,'p','Forecast '+usd(v.forecast)+(v.paid?' · paid day '+v.paid:'')+(v.state==='measured'?' · verified day '+v.ready+' · expires day '+v.expires:''));
+ if(v.matched_net!=null)put(a,'span','Extra work '+usd(v.direct_net)+' · change vs no purchase on day '+v.measured+' '+usd(v.matched_net),'badge')}
+ $('find').value='';historyList();show();
+}
+for(const k of Object.keys(data))put($('scenario'),'option',k);
+$('day').oninput=show;$('scenario').onchange=render;$('find').oninput=historyList;render();
+</script></body></html>

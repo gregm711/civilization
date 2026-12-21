@@ -46,9 +46,13 @@ def step(store, brain=None, clock=lambda: int(time.time())):
 
             record = lab.execute(job, invoke)
         elif "exchange" in job["event"]:
-            from . import market
+            from . import commons, market
 
-            record = market.trade(job, invoke)
+            def lookup(query):
+                with store.db() as c:
+                    return commons.research(c, query, 2)
+
+            record = market.trade(job, invoke, lookup)
         else:
             record = deliberate(
                 job["event"],

@@ -200,6 +200,9 @@ class Economy:
         self.settled_stop = settled_stop
         self.cash = limits.capital
         self.left = limits.human_minutes
+        self.minutes_used = 0
+        self.shared_cost = 0
+        self.protected = limits.floor
         self.firms = {
             k: Counter(
                 offers=0, orders=0, delivered=0, gross=0, refunds=0, cost=0, net=0
@@ -236,15 +239,20 @@ class Economy:
             )
         )
 
+    def can_confirm(self, firm):
+        return True
+
     def service(self):
+        self.delivered_today = 0
         # Resolve human exceptions individually. No implicit acceptance on timeout.
         for x in self.exceptions:
             if x["state"] != "waiting" or self.day <= x["opened"]:
                 continue
             order = self.orders[x["buyer"]]
             k = order["firm"]
-            if self.left >= x["minutes"]:
+            if self.left >= x["minutes"] and self.can_confirm(k):
                 self.left -= x["minutes"]
+                self.minutes_used += x["minutes"]
                 x["state"] = "approved in simulation"
                 order["state"] = "ordered"
                 self.reserved += SERVICES[k].cost
@@ -277,6 +285,7 @@ class Economy:
                 self.reserved -= service.cost
                 self.post(k, "Delivered and invoiced", buyer, -service.cost)
                 self.firms[k]["delivered"] += 1
+                self.delivered_today += 1
                 o.update(state="invoiced", due=self.day + 2)
 
     def score(self, k, price):
@@ -323,8 +332,7 @@ class Economy:
                 item = SERVICES[k]
                 if (
                     k in self.limits.halted
-                    or self.cash - self.reserved - held - 3 - item.cost
-                    < self.limits.floor
+                    or self.cash - self.reserved - held - 3 - item.cost < self.protected
                     or budget < 3
                     or held + self.reserved + item.cost > self.limits.daily_spend
                 ):
@@ -374,9 +382,16 @@ class Economy:
                 self.post(k, "Order accepted", buyer)
                 slots -= 1
 
+    def before_day(self, db):
+        """Optional scenario update before the day's obligations."""
+
+    def before_sales(self, db):
+        """An operating policy can update capacity after servicing existing orders."""
+
     def advance(self, db):
         self.day += 1
         start = len(self.log)
+        self.before_day(db)
         if self.day in (1, 4, 7):
             firm, event = charter(db, self.day, self.active, self.firms, self.limits)
             if firm:
@@ -388,13 +403,16 @@ class Economy:
             for x in self.log[start:]
             if x["action"] == "Delivered and invoiced"
         )
+        committed_spend = self.today_cost
+        committed_deliveries = self.delivered_today
+        self.before_sales(db)
         if self.day <= DAYS:
             self.sell()
         today = self.log[start:]
         spend = sum(
             -x["amount"]
             for x in today
-            if x["action"] in ("Offer", "Delivered and invoiced")
+            if x["action"] in ("Offer", "Delivered and invoiced", "Capacity purchase")
         )
         self.days.append(
             dict(
@@ -413,9 +431,12 @@ class Economy:
             )
         )
         if (
-            self.cash - self.reserved < self.limits.floor
-            or spend > self.limits.daily_spend
-            or self.days[-1]["deliveries"] > self.limits.deliveries
+            self.cash - self.reserved < 0
+            or spend > max(committed_spend, self.limits.daily_spend)
+            or committed_deliveries > self.limits.deliveries
+            and self.days[-1]["offers"] > 0
+            or self.days[-1]["offers"] > self.limits.contacts
+            or (self.days[-1]["offers"] and self.cash - self.reserved < self.protected)
         ):
             raise RuntimeError("operating limit violated")
 
@@ -463,13 +484,15 @@ class Economy:
                 for o in self.orders.values()
             )
             or self.cash
-            != self.limits.capital + sum(x["net"] for x in self.firms.values())
+            != self.limits.capital
+            + sum(x["net"] for x in self.firms.values())
+            - self.shared_cost
         ):
             raise RuntimeError("incomplete settlement")
         return dict(
             net=self.cash - self.limits.capital,
             cash=self.cash,
-            minutes=self.limits.human_minutes - self.left,
+            minutes=self.minutes_used,
             days=self.days,
             firms=self.firms,
             exceptions=self.exceptions,

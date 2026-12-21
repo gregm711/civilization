@@ -292,7 +292,9 @@ def check_request(req):
         raise ValueError("invalid expansion request")
 
 
-def trade(job, invoke):
+def trade(job, invoke, lookup=None):
+    from . import commons
+
     event = job["event"]
     book = event["exchange"]
     known = {f["id"]: f for f in book["firms"]}
@@ -313,6 +315,7 @@ def trade(job, invoke):
         )
     )
 
+    common += commons.GUIDE
     improve = upgrades.GUIDE if book.get("programs", {}).get("accepting") else ""
     if event.get("frontier"):
         common += frontier.RULES
@@ -352,6 +355,12 @@ def trade(job, invoke):
                 + "\nRecords: "
                 + packet,
             )
+            if isinstance(b, dict) and "commons" in b:
+                try:
+                    commons.checked(b["commons"])
+                except ValueError:
+                    b.pop("commons")
+                    b["commons_hold"] = "Invalid or sensitive contribution"
             opt = proposal(b, known)
             if i == 0 and (
                 b["firm"] in known
@@ -435,6 +444,12 @@ def trade(job, invoke):
     if not eligible:
         event["options"] = {"wait": dict(cap=0, cash=0, hours=0)}
     validate(event)
+    # Only the reviewer sees these matches, after independent proposals are locked.
+    if lookup:
+        for row in board:
+            item = row.get("bid", {}).get("commons")
+            if item and item["kind"] == "ask":
+                row["archive"] = lookup(item["body"])
     chair = order[3]
     d = invoke(
         chair,

@@ -4,6 +4,10 @@ A private, local experiment in organizing three frontier models around one owner
 
 **Paper mode.** The runtime allocates hypothetical capacity. It has read-only resource collectors. It can spend subscription quota, generate proposals and record outcomes supplied by the operator. It cannot establish demand or verify collections by itself.
 
+## Shared research and changing resources
+
+Open the [shared notebook](proof/commons.html) and [capital and capacity replay](proof/loop.html) locally. Agents can ask questions, retrieve earlier evidence, challenge findings and request owner help through the same conversation. The offline trial shows how changing goals, collections, confirmed supply and owner limits affect the next decision. [Run or customize the trial](LOOP.md) without turning on the watcher.
+
 ## Business operations proof
 
 [Open the interactive replay](proof/operations.html) locally. A separate [offline simulation](OPERATIONS.md) follows fictional ventures from market entry through sales, delivery, human exceptions and cash settlement. Run `python3 -m civ.operations` to regenerate it without a connected account. This command never starts the watcher.

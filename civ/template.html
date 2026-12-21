@@ -30,7 +30,7 @@ const label=(p,t)=>el(p,'small',t);
 const card=(p,t,v)=>{let a=el(p,'article');label(a,t);el(a,'div',v,'big');return a};
 const names={lab:'Experiment',market:'Open market',solo:'Solo',directed:'Directed',civilization:'Civilization'};
 const runs=data.experiment||[],main=$('content');
-$('state').textContent=runs.length?'Controlled trial / synthetic data':data.paused?'Paused / paper mode':'Local ledger / paper mode';
+$('state').textContent=data.fictional?'Offline simulation · fictional data':runs.length?'Controlled trial / synthetic data':data.paused?'Paused / paper mode':'Local ledger / paper mode';
 $('intro').textContent=runs.length?'Three ways to organize the same work. Each got four model calls per round and the same cash and time limits. All outcomes were simulated.':data.policy.goal;
 function decision(d,root){
  const v=d.decision;
@@ -488,8 +488,27 @@ function exchange(){
  if(!m.firms.length)el(main,'p','The first round can start with no enterprises.');
 }
 
+function shared(){
+ const b=data.commons;
+ const hero=el(main,'section','','panel feature');label(hero,'Questions and evidence');
+ el(hero,'h2',b.open.filter(x=>x.owner).length+' awaiting the owner');
+ el(hero,'p','Reply with a finding or where access is available. Connect credentials separately. Never paste a secret into an answer. Shared records carry no authority.');
+ const render=(a,x)=>{
+   const d=el(a,'details');d.open=x.kind==='ask';
+   el(d,'summary','#'+x.id+' · '+x.author+' · '+(x.owner?'Owner request':x.kind)+(x.parent?' · reply to #'+x.parent:''));
+   if(x.responding_to)el(d,'p','In reply to '+x.responding_to.author+' · '+x.responding_to.body);
+   el(d,'p',x.body);label(d,'Basis · '+when(x.stamp));el(d,'p',x.basis);
+   for(const m of x.matches||[]){label(d,'Archive · '+m.source+' · '+when(m.stamp));el(d,'p',m.excerpt)}
+ };
+ const q=el(main,'section','','panel');el(q,'h2','Open questions');
+ if(!b.open.length)el(q,'p','No open questions.');
+ for(const x of [...b.open].sort((a,b)=>b.owner-a.owner))render(q,x);
+ const a=el(main,'section','','panel');el(a,'h2','Recent contributions');
+ for(const x of b.recent)render(a,x);
+}
 let tabs={};
 if(data.exchange){tabs['Market']=exchange;if(data.allocation)tabs['Allocation']=allocation;tabs['Experiments']=experiments}
+if(data.commons&&data.exchange)tabs['Commons']=shared;
 if(data.frontier)tabs['Frontier']=frontier;
 if(data.cadence)tabs["Cadence"]=cadence;
 if(data.inventory)tabs['Resources']=resources;
@@ -501,6 +520,6 @@ tabs[runs.length?'Venture workshop':'Decisions']=()=>select([...data.decisions].
 if(data.replay)tabs['Replay']=replay;
 tabs['Ledger']=ledger;
 for(let [k,f] of Object.entries(tabs)){let b=el($('nav'),'button',k);b.onclick=()=>{for(let t of $('nav').children)t.setAttribute('aria-pressed',String(t===b));main.replaceChildren();f()}}
-const initial=[...$('nav').children].find(b=>b.textContent.toLowerCase()===location.hash.slice(1));
+const initial=[...$('nav').children].find(b=>b.textContent.toLowerCase()===(location.hash.slice(1)||(data.fictional?'commons':'')));
 (initial||$('nav').firstChild).click();
 </script></body></html>

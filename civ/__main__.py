@@ -37,6 +37,9 @@ def main():
             mode.add_argument(
                 "--pulse-hours", type=int, choices=range(1, 169), metavar="1..168"
             )
+    cmds.add_parser("research").add_argument("query")
+    cmds.add_parser("commons")
+    cmds.add_parser("contribute").add_argument("file", type=Path)
     cmds.add_parser("find").add_argument("terms")
     cmds.add_parser("release").add_argument("id")
     cmds.add_parser("retry").add_argument("id")
@@ -200,6 +203,21 @@ def main():
         )
     elif a.cmd == "status":
         print(json.dumps(db.snapshot(), indent=2, ensure_ascii=False))
+    elif a.cmd in ("commons", "research", "contribute"):
+        from . import commons
+
+        if a.cmd == "contribute":
+            print(commons.publish(db, json.loads(a.file.read_text()), int(time.time())))
+        else:
+            with db.db() as c:
+                print(
+                    json.dumps(
+                        commons.research(c, a.query, 12)
+                        if a.cmd == "research"
+                        else commons.board(c, int(time.time())),
+                        indent=2,
+                    )
+                )
     elif a.cmd == "find":
         with db.db() as c:
             print(

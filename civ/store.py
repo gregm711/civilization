@@ -21,6 +21,7 @@ from . import (
     allocation,
     frontier,
     upgrades,
+    commons,
 )
 
 SCHEMA = """
@@ -70,6 +71,7 @@ class Ledger:
                 + allocation.SCHEMA
                 + frontier.SCHEMA
                 + upgrades.SCHEMA
+                + commons.SCHEMA
             )
 
     @contextmanager
@@ -280,6 +282,7 @@ class Ledger:
                 layout = plan["seats"]
                 if exchange:
                     market.open_book(c, event, p, available, layout, branch)
+                    event["exchange"]["commons"] = commons.board(c, now, True)
                     if branch:
                         event["exchange"]["programs"] = upgrades.brief(c, branch)
                     if updates:
@@ -409,6 +412,7 @@ class Ledger:
                 c, job, record["decision"]["allocation"], now
             )
             if "exchange" in job["event"]:
+                commons.capture(c, job["event"]["id"], record, now)
                 market.commit(c, job["event"]["id"], record, now)
                 frontier.capture(c, job["event"], record, now)
                 upgrades.finish(c, job, record, now)
@@ -529,6 +533,7 @@ class Ledger:
                 subscriptions=fleet.status(c, int(time.time())),
                 evolution=evolution.state(c),
                 upgrades=upgrades.summary(c),
+                commons=commons.board(c, int(time.time())),
                 revisions=rows("SELECT * FROM revisions ORDER BY version"),
                 reservations=rows(
                     "SELECT holds.* FROM holds JOIN events ON events.id=holds.event WHERE status='decided'"

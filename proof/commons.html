@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>Civilization · Decision room</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f1;color:#162d28;font:15px/1.56 system-ui}main{max-width:1140px;margin:auto;padding:0 5% 60px}header,nav,.flex{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+header{padding:26px 0;border-bottom:1px solid #cad4cb}header b{font:600 21px Georgia}header b:before{content:'✳';font:24px system-ui;color:#12735b;margin-right:9px}
+.label,small{font:600 11px/1.4 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase;color:#47665d}
+h1,h2,h3,p{margin:0}h1{font:normal clamp(40px,6vw,68px)/1.08 Georgia;letter-spacing:-2px;margin:30px 0 12px}
+h2{font:normal 30px/1.16 Georgia;margin:10px 0 16px}h3{font-size:16px;line-height:1.3}p{margin:8px 0 14px;overflow-wrap:anywhere}#intro{max-width:760px;color:#45625a}
+nav{justify-content:flex-start;gap:5px;margin:22px 0}button,select{font:inherit;font-weight:550;border:1px solid #cad4cb;padding:8px 16px;background:white;color:#18352c;border-radius:24px;cursor:pointer;max-width:100%}
+button[aria-pressed=true]{color:white;background:#184b40}button:hover,select:hover{border-color:#147e61}
+.panel,article{background:#fff;padding:24px;border-radius:14px;border:1px solid #dce2db;min-width:0;overflow-wrap:anywhere}section{margin:18px 0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.big{font:normal 36px Georgia;margin-top:8px}.feature{background:#133d33;color:white;border-color:#133d33}.feature small,.feature .label{color:#b2dbcd}
+.track{display:flex;background:#eff1eb;border-radius:4px;overflow:hidden;height:20px}.bar{background:#1b7b63}.bar.second{background:#95c8b8}
+.chartrow{display:grid;grid-template-columns:120px 1fr 78px;align-items:center;gap:10px;margin:18px 0}.money{text-align:right;font-variant-numeric:tabular-nums}
+.key{display:inline-block;width:11px;height:11px;margin:0 5px 0 12px}.tag{display:inline-block;font-size:13px;font-weight:600;line-height:1.3;color:#174c3d;background:#d7efe4;padding:5px 9px;border-radius:6px;margin:4px 5px 6px 0}
+details{padding:12px 0;border-top:1px solid #d4dfd6}summary{cursor:pointer;font-weight:600}footer{margin-top:26px;border-top:1px solid #cbd6cb;padding-top:14px;color:#597168;font-size:13px}select{font-size:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}article,.panel{padding:17px}.chartrow{grid-template-columns:82px 1fr 60px;gap:6px;font-size:13px}nav button{padding:8px 11px;font-size:14px}.big{font-size:30px}h1{font-size:39px}}
+</style></head><body><main>
+<header><b>Civilization</b><span id="state" class="label"></span></header>
+<h1>Decision room</h1><p id="intro"></p><nav id="nav"></nav><div id="content"></div>
+<footer>Offline snapshot · No external actions · Amounts in USD · Reload after regenerating the report.</footer></main>
+<script>
+const data={"allocation":{"latest":[],"models":{"claude":"model:claude:opus","codex":"model:codex:gpt-6.3-astra","gemini":"model:gemini:gemini-4-neon-high"},"next_mode":"use","performance":[],"pressure":[],"recent":[],"trials":[]},"cadence":null,"calls":[],"commons":{"open":[{"author":"founder","basis":"Decide whether reconciliation is valuable.","body":"How common were duplicate lanes in prior rate cards?","event":null,"id":6,"kind":"ask","matches":[{"excerpt":"Five synthetic rate cards contain two duplicate lanes. · Fixture batch A, five records","source":"#1","stamp":1800000000},{"excerpt":"Use only the five fictional rate cards in batch A. · Simulated scope decision","source":"#4","stamp":1800000000}],"owner":0,"parent":null,"stamp":1800000000},{"author":"operator","basis":"Check weight tiers before quoting. No raw key in this thread.","body":"Can you connect read-only access to the freight contract table?","event":null,"id":5,"kind":"ask","matches":[{"excerpt":"One lane may use a different weight tier. Check the contract table. · Hypothesis from batch A","source":"#2","stamp":1800000000},{"excerpt":"Use only the five fictional rate cards in batch A. · Simulated scope decision","source":"#4","stamp":1800000000}],"owner":1,"parent":null,"stamp":1800000000}],"recent":[{"author":"founder","basis":"Decide whether reconciliation is valuable.","body":"How common were duplicate lanes in prior rate cards?","event":null,"id":6,"kind":"ask","owner":0,"parent":null,"stamp":1800000000},{"author":"operator","basis":"Check weight tiers before quoting. No raw key in this thread.","body":"Can you connect read-only access to the freight contract table?","event":null,"id":5,"kind":"ask","owner":1,"parent":null,"stamp":1800000000},{"author":"owner","basis":"Simulated scope decision","body":"Use only the five fictional rate cards in batch A.","event":null,"id":4,"kind":"note","owner":0,"parent":3,"responding_to":{"author":"researcher","body":"Can we use the historic rate cards for a pricing test?"},"stamp":1800000000},{"author":"researcher","basis":"Need a baseline for freight invoices","body":"Can we use the historic rate cards for a pricing test?","event":null,"id":3,"kind":"ask","owner":1,"parent":null,"stamp":1800000000},{"author":"reviewer","basis":"Hypothesis from batch A","body":"One lane may use a different weight tier. Check the contract table.","event":null,"id":2,"kind":"note","owner":0,"parent":1,"responding_to":{"author":"analyst","body":"Five synthetic rate cards contain two duplicate lanes."},"stamp":1800000000},{"author":"analyst","basis":"Fixture batch A, five records","body":"Five synthetic rate cards contain two duplicate lanes.","event":null,"id":1,"kind":"note","owner":0,"parent":null,"stamp":1800000000}]},"comparisons":[],"decisions":[],"events":[],"evolution":{"enabled":false,"generation":0,"hypothesis":null,"method":"baseline","version":0},"exchange":{"experiments":[],"firms":[],"news":[],"requests":[],"supply":{"capital":"Request bounded working capital and state maximum loss.","data":"License data or request additional credits. Specify uses and rights.","distribution":"Acquire a channel or negotiate a partnership. Specify rights, audience and revenue share.","inboxes":"Lease inboxes or release existing capacity. Check utilization, permission and sender health.","infrastructure":"Build, rent or buy software, hosting or equipment.","intelligence":"Improve efficiency or request another authorized subscription. Protect personal reserves.","labor":"Request owner minutes, a contractor or fulfillment partner.","other":"Describe the new resource and how to acquire it."}},"fictional":true,"frontier":null,"inventory":null,"outstanding":[0,0],"paused":false,"policy":{"arm":"civilization","cash":0,"daily_calls":0,"daily_per_seat":0,"goal":"Fictional research exercise. No real accounts, keys, firms or external actions.","hours":0},"receipts":[],"reservations":[],"revisions":[],"subscriptions":null,"trials":[],"upgrades":{"drafts":[],"history":[],"mode":"off","versions":[]},"version":1};
+const $=id=>document.getElementById(id);
+function el(parent,tag,txt='',cls=''){const a=document.createElement(tag);a.className=cls;a.textContent=txt;parent.appendChild(a);return a}
+const usd=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2,minimumFractionDigits:0});
+const label=(p,t)=>el(p,'small',t);
+const card=(p,t,v)=>{let a=el(p,'article');label(a,t);el(a,'div',v,'big');return a};
+const names={lab:'Experiment',market:'Open market',solo:'Solo',directed:'Directed',civilization:'Civilization'};
+const runs=data.experiment||[],main=$('content');
+$('state').textContent=data.fictional?'Offline simulation · fictional data':runs.length?'Controlled trial / synthetic data':data.paused?'Paused / paper mode':'Local ledger / paper mode';
+$('intro').textContent=runs.length?'Three ways to organize the same work. Each got four model calls per round and the same cash and time limits. All outcomes were simulated.':data.policy.goal;
+function decision(d,root){
+ const v=d.decision;
+ const row=el(root,'section','','grid');
+ card(row,'Reserved cash',usd(d.reserved.cash));card(row,'Reserved hours',d.reserved.hours);
+ card(row,'Forecast net',usd(v.forecast));
+ let a=el(root,'section','','panel feature');
+ label(a,names[d.arm]+' / steward '+d.chair); el(a,'h2',v.venture);
+ for(let [k,n] of Object.entries(v.allocation))if(n)el(a,'span',k+' × '+n,'tag');
+ el(a,'p',v.case);label(a,'Work product');el(a,'p',v.work);
+ const g=el(root,'section','','grid');
+ for(let b of d.board){
+   let f=el(g,'article');label(f,b.id+' / '+b.seat+(v.use.includes(b.id)?' · cited':''));
+   if(b.plan){el(f,'h2','Assignments');for(let x of Object.values(b.plan))el(f,'p',x);continue}
+   el(f,'h2',b.bid.venture);for(let [k,n] of Object.entries(b.bid.allocation||{}))if(n)el(f,'span',k+' × '+n,'tag');el(f,'p',b.bid.case);
+   for(let k of ['offer','need','stop','warning'])if(b.bid[k]){label(f,k);el(f,'p',b.bid[k])}
+ }
+ const l=el(root,'section','','panel');
+ for(let [k,t] of Object.entries({next:'Wake condition',stop:'Stop condition',lesson:'Shared lesson',amendment:'Proposed rule change'})){label(l,t);el(l,'p',v[k])}
+ for(const [key,x] of Object.entries(d.rule_trace||{})){
+  label(l,'Rule #'+x.version+' · '+key);
+  el(l,'p',x.options+' options · '+(x.guard?'blocked':x.used?'candidate applied':x.changed?'parent applied':'same choice')+' · '+x.delta+' points');
+ }
+ const meta=el(l,'details');el(meta,'summary','Inputs and calls');el(meta,'p',d.event.signal);
+ for(let [name,opt] of Object.entries(d.event.options))el(meta,'p',name+' · '+JSON.stringify(opt));
+ for(let c of d.calls)el(meta,'p',c.model+' · '+c.seconds+'s · '+c.input_chars+' in / '+c.output_chars+' out (characters)');
+}
+function select(list,fn){if(!list.length){el(main,'p','No decisions recorded yet.');return}
+ let s=el(main,'select');s.setAttribute('aria-label','Select a decision');
+ list.forEach((d,i)=>el(s,'option',fn(d)).value=i);
+ let root=el(main,'div');s.onchange=()=>{root.replaceChildren();let d=list[s.value];if('net' in d)el(root,'p','Simulated net '+usd(d.net)+' · best possible with hindsight '+usd(d.hindsight));
+ if(d.reading)el(root,'p','Usage reading '+d.reading+' · '+Object.values(d.routes).join(' / '));
+ if(d.event.method)el(root,'p','Method v'+d.event.method.version+' · '+d.event.method.method+(d.event.inventory?' · Inventory '+d.event.inventory.revision:''));
+ if(d.event.process_trial)el(root,'p','One round trial from '+d.event.process_trial.source+' · '+d.event.process_trial.proposal);
+ if(d.inherited?.length)el(root,'p','Inherited from '+d.inherited.join(', '));
+ decision(d,root)};s.onchange()
+}
+function comparison(){
+ const a=el(main,'section','','panel');el(a,'h2','Simulated net collections');
+ const max=runs.filter(r=>r.arm==='solo').reduce((s,d)=>s+d.hindsight,0);
+ for(let arm in names){let line=el(a,'div','','chartrow');el(line,'b',names[arm]);let track=el(line,'div','','track');let total=0;
+ runs.filter(d=>d.arm===arm).forEach((d,i)=>{let bar=el(track,'div','',i?'bar second':'bar');bar.style.width=100*Math.max(0,d.net)/max+'%';bar.title=usd(d.net);total+=d.net});
+ el(line,'b',usd(total),'money')}
+ let key=el(a,'div','','flex');for(let [i,n] of ['Round 1','Round 2 · capacity cut'].entries()){let legend=el(key,'span');el(legend,'span','',i?'key bar second':'key bar');legend.append(n)}
+ el(a,'p','Full scale is the hindsight maximum of '+usd(max)+'. One fixed outcome sequence, with different token use and latency. This run tests coordination and adaptation. It cannot establish a superior organization.');
+ el(main,'h2','Inspect a decision');
+ select([...runs].reverse(),d=>d.event.id+' · '+names[d.arm]+' · '+usd(d.net))
+}
+function replay(){
+ const r=data.replay;
+ const panel=el(main,'section','','panel feature');
+ label(panel,'Workshop follow-up / synthetic stress test');
+ el(panel,'h2',r.stop.length?'Stop the proposed ranking rule':'Continue testing');
+ el(panel,'p','The agents proposed testing the two-visit rule against ten completed cases. We implemented their idea with synthetic records. Both methods see the same five eligible cases and select two before the program loads payment outcomes.');
+ for(const reason of r.stop)el(panel,'span',reason,'tag');
+ const g=el(main,'section','','grid');
+ for(let [title,d] of [['First eligible',r.fifo],['Rank by urgency + value',r.ranked]]){
+ const a=card(g,title,usd(d.commission_net_per_hour)+'/hr');
+ el(a,'p',d.selected.join(' and ')+' · '+d.hits+' of 2 settled · '+d.minutes+' minutes');
+ el(a,'p','With flat fees '+usd(d.flat_net_per_hour)+'/hr');
+ }
+ let a=card(g,'Missed settlements',r.missed.length);el(a,'p',r.missed.join(', '));el(a,'p','The proposed rule allows at most one miss.');
+ const notes=el(main,'section','','panel');
+ el(notes,'h2','Why stop if hourly earnings rose?');
+ el(notes,'p','One large payment can raise the rate while fewer customers complete work. Here the ranking also loses money relative to arrival order under a flat fee. This is a deliberately constructed failure case. It tells us the stop rule works and says nothing about actual buyers.');
+ el(notes,'p','Illustrative assumptions · 8% of matched settled value or $100 per matched settlement · $30 per hour handling cost · 5 additional minutes for scoring. Existing promises and emergencies are outside this discretionary queue.');
+}
+function ledger(){
+ const g=el(main,'section','','grid');
+ card(g,'Outstanding cash',usd(data.outstanding[0]));card(g,'Outstanding hours',data.outstanding[1]);card(g,'Reported net',data.receipts.length?usd(data.receipts.reduce((s,r)=>s+r.gross-r.cost,0)):'Unresolved');
+ const a=el(main,'section','','panel');el(a,'h2','Owner mandate');el(a,'p',data.policy.goal);
+ label(a,'Policy v'+data.version);el(a,'p',data.policy.daily_calls+' calls per UTC day · '+data.policy.daily_per_seat+' per seat · '+usd(data.policy.cash)+' and '+data.policy.hours+' hours outstanding');
+ for(let c of data.calls)el(a,'span',c.seat+' · '+c.attempts+' calls','tag');
+ el(a,'h2','Signals');for(let e of data.events)el(a,'p',e.id+' · '+e.status+' · '+e.attempt+' runs '+(e.error||''));
+ for(let r of data.receipts)el(a,'p',r.event+' · '+r.ref+' · '+usd(r.gross-r.cost)+' · '+r.note)
+}
+function when(s){return new Date(s*1000).toLocaleString()}
+function resources(){
+ const inv=data.inventory;
+ const items=Object.values(inv.rows);
+ const r=inv.rows;
+ function old(x){const t=Date.now()/1000;return x.stale||t>=x.stamp+x.ttl||t<x.stamp}
+ function num(v){return v==null?'Unknown':v.toLocaleString('en-US')}
+ const hero=el(main,'section','','panel feature');
+ label(hero,'Inventory '+inv.revision+' · '+when(inv.stamp));
+ el(hero,'h2','What can the portfolio use?');
+ el(hero,'p','Measured capacity and project commitments are shown separately. Only an explicit paper grant permits a reservation. A stale reading has zero reservable units.');
+ const g=el(main,'section','','grid');
+ for(const [id,title] of [['instantly_attached','Active senders assigned'],['instantly_campaign_cap','Daily campaign ceiling'],['apollo_lead_credit','Apollo lead credits left']]){
+  let x=r[id];if(!x)continue;
+  const c=card(g,title,num(x.observed));el(c,'p',old(x)?'Stale · refresh before planning':x.unit)
+ }
+ if(r.instantly_mail_sent){
+  let box=el(main,'section','','panel');el(box,'h2','Email allocation');
+  const windowEnd=new Date(r.instantly_mail_sent.stamp*1000);windowEnd.setUTCHours(0,0,0,0);
+  let day=n=>new Date(windowEnd-n*86400000).toISOString().slice(0,10);
+  el(box,'p',day(7)+' through '+day(1)+' UTC · '+num(r.instantly_mail_sent.observed)+' campaign sends. Bars show past traffic. The notes show current assignments.');
+  const groups=items.filter(x=>x.name.startsWith('instantly_mail_')&&!['instantly_mail_sent','instantly_mail_cap'].includes(x.name));
+  for(const x of groups.sort((a,b)=>b.observed-a.observed)){
+   const line=el(box,'div','','chartrow');el(line,'b',x.name.slice(15));let t=el(line,'div','','track');
+   el(t,'div','','bar').style.width=(100*(x.observed||0)/Math.max(1,r.instantly_mail_sent.observed||0))+'%';el(line,'b',num(x.observed),'money');el(box,'p',x.note);
+  }
+  for(let k of ['instantly_attached','instantly_shared','desk_recruiting_email_hold'])if(r[k])el(box,'p',r[k].name.replaceAll('_',' ')+' · '+num(r[k].observed)+' · '+r[k].note)
+ }
+ const panel=el(main,'section','','panel');
+ el(panel,'h2','Resource register');
+ const tabs=el(panel,'div','','flex');
+ let s=el(tabs,'select');s.setAttribute('aria-label','Filter by source');
+ for(let k of ['All sources',...new Set(items.map(x=>x.name.split('_')[0]))])el(s,'option',k).value=k;
+ let list=el(panel,'div');
+ const draw=()=>{
+  list.replaceChildren();
+  for(let x of items){
+   if(s.selectedIndex&&x.name.split('_')[0]!==s.value)continue;
+   const a=el(list,'details');const title=el(a,'summary',x.name.replaceAll('_',' ')+'  ·  '+num(x.observed)+' '+x.unit+(old(x)?'  /  stale':''));
+   if(x.free&&!old(x))el(title,'span',x.free+' paper units available','tag');
+   if(x.note)el(a,'p',x.note);if('change' in x)el(a,'p','Change since '+when(x.previous_stamp)+' · '+(x.change>0?'+':'')+num(x.change));
+   el(a,'p','Limit '+num(x.limit)+' · Used '+num(x.used)+' · Paper grant '+x.grant+' · Held '+x.held+' · Reservable '+(old(x)?0:x.free));
+   el(a,'p','Read '+when(x.stamp)+' · Expires '+when(x.stamp+x.ttl)+(x.reset?' · Provider reset '+x.reset:''))
+  }
+ };
+ s.onchange=draw;draw();
+ for(let h of data.reservations||[])el(panel,'p',h.event+' · '+h.resource+' × '+h.units);
+ for(let [k,n] of Object.entries(inv.orphan_holds))el(panel,'p','Absent source · '+k+' · '+n+' held');
+}
+function owners(){
+ const a=el(main,'section','','panel');
+ el(a,'h2','Mailbox assignments');
+ el(a,'p','Local details only. A dash means no analytics row. No new usage is authorized. Earlier groups include paused, completed and draft campaigns.');
+ const s=el(a,'select');s.setAttribute('aria-label','Filter mailbox assignments');
+ const rows=data.private.instantly;
+ const filters={'All inboxes':x=>true,'Assigned and active':x=>x.groups.length&&x.status===1,'Outside active campaigns':x=>!x.groups.length&&x.status===1,'Recent sends, no active assignment':x=>x.status===1&&!x.groups.length&&x.sent>0,'No listed campaigns':x=>x.status===1&&!x.groups.length&&!x.previous.length,'Non-active status':x=>x.status!==1,'Bounces recorded':x=>x.bounced>0};
+ for(const [title,f] of Object.entries(filters))el(s,'option',title+' ('+rows.filter(f).length+')').value=title;
+ let list=el(a,'section');
+ s.onchange=()=>{list.replaceChildren();
+  let sub=rows.filter(filters[s.value]);el(list,'p',sub.length+' inboxes · '+sub.reduce((n,x)=>n+(x.sent||0),0)+' reported sends · '+sub.reduce((n,x)=>n+(x.bounced||0),0)+' reported bounces · '+sub.filter(x=>x.sent==null).length+' without analytics rows');
+  for(let x of rows.filter(filters[s.value])){
+    let d=el(list,'details');
+    el(d,'summary',x.inbox+' · '+(x.groups.join(', ')||'No active assignment')+' · '+(x.sent??'—')+' sent');
+    el(d,'p','Status '+x.status+' · Configured cap '+x.daily_limit+' · Bounced '+(x.bounced??'—')+' · Warmup score '+(x.warmup??'—'));
+    for(let c of x.campaigns)el(d,'p',c);
+    el(d,'p','Earlier groups · '+(x.previous.join(', ')||'None found'))
+  }
+ };s.onchange();
+ if(data.private.heyreach?.length){
+  el(a,'h2','LinkedIn seats');
+  for(let d of data.private.heyreach){el(a,'h3',d.operator+' · Seat '+d.seat);for(let n of d.campaigns)el(a,'p',n)}
+ }
+}
+function programs(u){
+ const panel=el(main,'section','','panel feature');
+ label(panel,'Self-improvement · '+u.mode);
+ const trial=u.versions.find(v=>v.state==='trial'),live=u.versions.filter(v=>v.state==='live');
+ el(panel,'h2',trial?'Testing a new '+trial.module+' rule':u.mode==='on'?'Open to new rules':u.mode==='off'?'Using original rules':'New trials frozen');
+ el(panel,'p','Agents can rewrite team selection, sharing between bidders, resource substitution, venture order and memory retrieval. The evaluator, credentials, financial limits and access rules stay fixed.');
+ const g=el(main,'section','','grid');
+ card(g,'Active upgrades',u.mode==='off'?0:live.length);
+ card(g,'Matched trial rounds',trial?trial.observations.filter(o=>o.changed).length+' / 6':'None');
+ card(g,'Extra calls to simulate',0);
+ const a=el(main,'section','','panel');
+ el(a,'h2','Market rule history');
+ el(a,'p','Parent and candidate see the same options. Simulation and live scores estimate usefulness. Check actual collections separately.');
+ if(!u.versions.length)el(a,'p','No programs submitted yet. A bidder or steward can propose a change at the next open market round.');
+ for(const r of u.versions){
+  const d=el(a,'details');d.open=['live','trial'].includes(r.state);
+  el(d,'summary','#'+r.id+' · '+r.module+' · '+(u.mode==='off'&&r.state==='live'?'disabled':r.state));
+  label(d,r.author+' · '+r.event+' · '+when(r.created));
+  el(d,'p',r.hypothesis);
+  for(const [t,v] of [['Parent '+(r.parent?'#'+r.parent:'· built in'),r.before],['New program',r.source]]){
+   label(d,t);el(d,'p',v);
+  }
+  const t=r.test;
+  el(d,'p',t.cases+' simulations · '+t.changed+' choices changed · '+t.lift+' points on average · '+t.lower+' after uncertainty discount');
+  el(d,'h3',r.reason);
+  for(const o of r.observations){
+   const status=o.guard?'blocked':o.used?'candidate':o.changed?'parent':'same choice';
+   el(d,'p',o.event+' · '+status+' · '+o.delta.toFixed(2)+' pts · '+o.valid+' valid bids · '+o.independent_uses+' cross-provider credits · '+o.seconds.toFixed(1)+'s total model time');
+  }
+ }
+ if(u.history.length){
+  const history=el(a,'details');el(history,'summary','Version changes');
+  for(const h of u.history)el(history,'p',when(h.stamp)+' · #'+h.version+' · '+h.state+' · '+h.reason)
+ }
+ if(u.drafts.length){
+  const b=el(main,'section','','panel');
+  el(b,'h2','Software proposals for owner review');
+  el(b,'p','Untrusted drafts. The runtime never executes this code.');
+  for(const x of u.drafts){
+   const d=el(b,'details');el(d,'summary',x.title);
+   label(d,x.author+' · '+x.event);el(d,'p',x.test);
+   const code=el(d,'pre',x.source);code.style.whiteSpace='pre-wrap';
+  }
+ }
+}
+function evolution(){
+ if(data.upgrades)programs(data.upgrades);
+ const a=el(main,'section','','panel');
+ const st=data.evolution;
+ label(a,'Operating method '+st.version+' · '+(st.enabled?'Adaptation on':'Adaptation off'));
+ el(a,'h2',st.method);el(a,'p','A steward can select a review method from the allowed list. Review methods are separate from market programs. Owner limits and access stay fixed. A method change is an experiment until outcomes support it.');
+ if(!data.revisions.length)el(a,'p','No method changes yet.');
+ for(let x of [...data.revisions].reverse()){
+  let d=el(a,'details');d.open=true;
+  el(d,'summary','v'+x.parent+' → v'+x.version+' · '+x.method+(st.version===x.version?' · current':''));
+  el(d,'p',x.reason);label(d,x.source+' · '+when(x.stamp))
+ }
+}
+
+function subscriptions(){
+ const snap=data.subscriptions, now=Date.now()/1000;
+ const pct=n=>Number(n.toFixed(2)).toLocaleString('en-US')+'%';
+ const names={codex:'Codex',claude:'Claude',gemini:'AGY · Gemini'};
+ const fresh=x=>x.stamp&&now>=x.stamp&&now<x.stamp+snap.ttl&&!x.windows.some(w=>w.applies&&w.reset&&w.reset<=now);
+ const title=el(main,'section','','panel feature');
+ label(title,'Provider readings · '+when(snap.stamp));
+ el(title,'h2','Subscription capacity');
+ el(title,'p','The lowest applicable window limits each subscription. Percentages include other work on the same account. Profiles in the same pool share one budget.');
+ const sameDay=Math.floor(now/86400)===Math.floor(snap.as_of/86400);
+ const used=snap.local_calls;
+ el(title,'p','Local attempts on '+new Date(snap.as_of*1000).toISOString().slice(0,10)+' UTC · '+used+' of '+data.policy.daily_calls+' · '+data.policy.daily_per_seat+' per provider'+(sameDay?'':' · refresh for today'));
+ if(sameDay && used+4>data.policy.daily_calls)el(title,'p','Local daily limit reached. New rounds wait for the UTC day to reset.');
+ const g=el(main,'section','','grid');
+ for(let [provider,name] of Object.entries(names)){
+   let rows=snap.profiles.filter(x=>x.provider===provider);
+   const unique=xs=>new Set(xs.map(x=>x.pool)).size;
+   const valid=rows.filter(x=>x.windows&&!['duplicate account','account or pool changed'].includes(x.issue));
+   const available=valid.filter(x=>fresh(x)&&!x.issue);
+   const best=available.slice().sort((a,b)=>b.headroom-a.headroom)[0];
+   const bottleneck=best?.windows.filter(w=>w.applies).sort((a,b)=>a.left-b.left)[0];
+   const a=card(g,name,bottleneck?pct(bottleneck.left)+' left':'On hold');
+   if(best)el(a,'p',best.alias+' · '+bottleneck.name);
+   el(a,'p',unique(available)+' of '+unique(valid)+' pools with quota · '+rows.length+' profiles');
+   el(a,'p',(snap.by_provider[provider]||0)+' local calls today at snapshot');
+ }
+ const menu=el(main,'select');menu.setAttribute('aria-label','Filter subscription profiles');
+ for(const [k,n] of Object.entries({all:'All providers',...names}))el(menu,'option',n).value=k;
+ const list=el(main,'div');
+ menu.onchange=()=>{
+  list.replaceChildren();
+  for(let x of snap.profiles){
+    if(menu.value!=='all'&&menu.value!==x.provider)continue;
+    const a=el(list,'section','','panel');
+    label(a,names[x.provider]+' · '+(x.plan||'unverified')+' · pool '+x.pool);
+    const row=el(a,'div','','flex');el(row,'h2',x.alias);
+    el(row,'span',x.issue||(!fresh(x)?'Refresh required':'Quota available'),'tag');
+    if(x.stamp)el(a,'p','Read '+when(x.stamp)+' · '+x.calls+' attributed local attempts · '+x.reserve+'% reserve'+(x.pool_cap!=null?' · shared cap '+x.pool_cap+' attempts/day':''));
+    for(let w of x.windows||[]){
+      let t=el(a,'div','','flex');el(t,'b',w.name+(w.applies?'':' · separate model limit'));
+      el(t,'span',pct(100-w.left)+' used · '+pct(w.left)+' left');
+      let track=el(a,'div','','track');track.style.marginTop='6px';
+      let bar=el(track,'div','',w.applies?'bar':'bar second');bar.style.width=w.left+'%';
+      el(a,'p',(w.reset?'Reset '+when(w.reset):'No reset reported')+(w.since?' · '+(w.delta_used>0?'+':'')+Number(w.delta_used.toFixed(2))+' points used since '+when(w.since):''));
+    }
+  }
+ };menu.onchange();
+ const note=el(main,'section','','panel');el(note,'h2','Local accounting');
+ el(note,'p','Calls count attempted CLI launches in this ledger, including failures. '+snap.unassigned+' attempts lack profile attribution. A provider percentage cannot tell us how many calls remain. Refresh before making decisions.');
+}
+
+function cadence(){
+ const s=data.cadence;
+ const top=el(main,'section','','panel feature');
+ label(top,'Owner budget · revision '+s.version+' · '+when(s.at));
+ el(top,'h2',data.paused?'Paused':s.rounds_available<1?'Local budget reached':s.state==='eligible for provider checks'?'Ready to check subscriptions':'Waiting');
+ el(top,'p','Scheduler · '+s.state+' · '+s.rounds_available+' full rounds left before subscription checks.');
+ if(s.heartbeat[0])el(top,'p','Last check '+when(s.heartbeat[0])+' · '+s.heartbeat[1]);
+ const g=el(main,'section','','grid');
+ for(const [name,used,cap,until] of [['Today',s.today,s.day_cap,s.day_reset],['This week',s.this_week,s.week_cap,s.week_reset]]){
+  const a=card(g,name,used+' / '+cap);
+  const track=el(a,'div','','track');el(track,'div','','bar').style.width=Math.min(100,100*used/Math.max(1,cap))+'%';
+  el(a,'p','Local call attempts · resets '+when(until));
+ }
+ let a=card(g,'Keep for personal use',s.keep+'%');
+ el(a,'p','Stop after '+s.share+' percentage points of observed draw in any applicable window.');
+ const panel=el(main,'section','','panel');el(panel,'h2','What wakes the civilization?');
+ el(panel,'p','Urgent evidence and owner requests take priority. New evidence can interrupt a routine cooldown.'+(s.monitor[0]?' Aggregate opportunities and possible replies are checked every 15 minutes.':''));
+ el(panel,'p',s.explore?'Earliest routine review · '+when(s.earliest_exploration)+' · '+s.reason+'. Two rounds must remain available afterward.':'Routine exploration is off. Only incoming work can trigger a decision.');
+ if(s.monitor[0])el(panel,'p','Last signal check · '+when(s.monitor[0])+' · '+s.monitor[1]);
+ if(s.next_check&&s.next_check.at>s.at)el(panel,'p','Deferred work can retry after '+when(s.next_check.at));
+ label(panel,'Calls this UTC week');el(panel,'p',s.weekly_mix.map(v=>v.lane+' × '+v.calls).join(' · ')||'No attempts');
+ el(panel,'p','A market round uses four calls. A follow-up team uses two to four and counts as one round. Polling needs no model calls. Provider percentages may include concurrent personal use and can overshoot on an in-flight round.');
+ if(data.subscriptions){
+ const a=el(main,'section','','panel');el(a,'h2','Personal reserves');
+ for(const x of data.subscriptions.profiles){
+  label(a,x.alias+' · '+(x.issue||'last observation'));
+  for(const w of x.windows||[])if(w.applies)el(a,'p',w.name+' · '+Number(w.left.toFixed(2))+'% left · '+Number((w.draw||0).toFixed(2))+' / '+s.share+' points measured');
+ }
+ el(a,'p','Readings expire after 15 minutes. The worker checks before dispatch. See Subscriptions for the latest recorded windows.');
+ }
+ const tips=el(main,'section','','panel');el(tips,'h2','Change the limits');
+ el(tips,'p','On the Mac, open Budget.command in the Life civilization folder. Pause.command stops new calls. Resume.command keeps the existing limits. This dashboard is a snapshot.');
+}
+
+function allocation(){
+ const a=data.allocation, modes={use:'Use current evidence',explore:'Explore alternatives',challenge:'Challenge the usual team'};
+ const lead=el(main,'section','','panel feature');
+ label(lead,'Allocation · '+modes[a.next_mode]+' next');
+ el(lead,'h2',a.latest.length?'Why this team?':'Learning starts with the next round');
+ el(lead,'p','Eligible resources compete by task. The allocator considers past results, uncertainty, available capacity and reset times. Seven rounds in ten favor current evidence, two explore and one tests a less familiar combination.');
+ const profiles=data.subscriptions?.profiles||[];
+ const g=el(main,'section','','grid');
+ for(const [provider,key] of Object.entries(a.models)){
+  const rows=profiles.filter(p=>p.provider===provider),p=el(g,'article');label(p,provider);el(p,'h3',key.split(':').at(-1));
+  el(p,'p',rows.filter(x=>!x.issue).length+' of '+rows.length+' profiles ready');
+  for(const r of rows)el(p,'p',r.alias+' · '+(r.issue||('margin '+r.headroom+' points'))+' · '+r.calls+' calls today');
+ }
+ const last=el(main,'section','','panel');el(last,'h2','Recent assignments');
+ if(!a.latest.length)el(last,'p','Previous council rounds have no comparable role history. No performance ratings have been inferred from them.');
+ for(const [i,x] of a.latest.entries()){
+  const t=el(last,'details');t.open=i===0;
+  el(t,'summary',x.event+' · '+modes[x.mode]+' · '+x.alternatives+' feasible teams');
+  for(const s of x.estimates){
+   label(t,s.task);el(t,'p',s.resource+' · '+s.samples+' prior assignments · estimated quality '+(s.quality*100).toFixed(1)+' / 100 · scarcity '+s.scarcity.toFixed(2));
+  }
+ }
+ const metrics=el(main,'section','','panel');el(metrics,'h2','Evidence by resource and task');
+ el(metrics,'p','Last 90 days. A score of 50 is the neutral starting point. Reported outcomes can involve several resources. Count each receipt once in the ledger.');
+ for(const r of a.performance){
+  const d=el(metrics,'details');el(d,'summary',r.task+' · '+r.resource+' · '+r.n+' assignments');
+  el(d,'p',(r.quality*100).toFixed(1)+' / 100 · '+r.reviews+' owner ratings · '+r.failures+' failed · '+r.positive+' positive of '+r.settled+' linked settlements');
+ }
+ const limits=el(main,'section','','panel');el(limits,'h2','Where capacity fell short');
+ el(limits,'p','Distinct events by constraint over 30 days. A task can hit more than one constraint. Covered work and owner limits alone do not justify a purchase.');
+ if(!a.pressure.length)label(limits,'No recorded constraints yet');
+ for(const r of a.pressure){label(limits,r.resource);el(limits,'p',r.reason+' · '+r.events+' events')}
+ const trials=el(main,'section','','panel');el(trials,'h2','Changes and measured returns');
+ el(trials,'p','Proposals appear in Market. Measured comparisons track incremental benefit against an alternative and stay separate from receipts.');
+ for(const r of a.trials){label(trials,r.event+' · '+(r.terms.comparison?.resource||r.terms.category));el(trials,'p',usd(r.incremental_net)+' after '+usd(r.cost)+' cost · '+r.evidence+(r.projected_net==null?'':' · projected '+usd(r.projected_net)+' · difference '+usd(r.vs_projection)))}
+ const u=el(trials,'details');el(u,'summary','Assignment IDs for owner feedback');
+ for(const r of a.recent)el(u,'p','#'+r.id+' · '+r.event+' · '+r.task+' · '+r.resource+' × '+r.units+' · '+r.state+(r.seconds==null?'':' · '+r.seconds+'s')+(r.quality==null?'':' · rated '+r.quality));
+}
+
+function frontier(){
+ const f=data.frontier,live=f.benchmarks.filter(x=>x.current);
+ const a=el(main,'section','','panel feature');label(a,'Public evidence · six-hour checks');
+ el(a,'h2','What became feasible?');
+ el(a,'p','Compare dated results with old assumptions. A benchmark can suggest a new business. Test the hard part on the models available here and check whether a buyer will pay.');
+ const g=el(main,'section','','grid');
+ card(g,'Feeds available',f.sources.filter(x=>x.current).length+' / '+f.sources.length);
+ card(g,'Recent benchmarks',live.length);
+ card(g,'Reports in the last 30 days',f.stories.length);
+ const b=el(main,'section','','panel');el(b,'h2','Ideas to revisit');
+ if(!f.bets.length)el(b,'p','No source-linked bids yet. The next market round can save a new idea here even if another venture wins.');
+ for(const x of f.bets){
+  const d=el(b,'details');el(d,'summary',x.venture+' · '+(x.selected?'selected':'unfunded'));
+  label(d,x.title+' · '+x.date);
+  const current=live.find(i=>i.id===x.source&&i.unit===x.unit);
+  if(current&&current.value!==x.observed)el(d,'p','Changed since this bid · '+x.observed+' → '+current.value+' '+x.unit+' in '+current.date);
+  el(d,'p',x.assumption);
+  for(const [k,s] of [['now','Test today'],['future','If capabilities improve'],['trigger','Reconsider when']]){
+   label(d,s);el(d,'p',x[k]);
+  }
+ }
+ const m=el(main,'section','','panel');el(m,'h2','Singularity Index');
+ el(m,'p','Dates refer to observations. Results may involve different models, tools and budgets. A perfect score can mean the test has run out of room.');
+ function metric(parent,x){
+  const line=el(parent,'div','','flex');el(line,'h3',x.title);
+  const unit=x.unit==='%'?'%':' '+x.unit;
+  el(line,'span',x.value+unit+' · '+x.date,'tag');
+  if(x.previous!=null)el(parent,'p','From '+x.previous+unit+' in '+x.previous_date);
+ }
+ for(const x of live)metric(m,x);
+ const older=f.benchmarks.filter(x=>!x.current);
+ if(older.length){
+  const d=el(m,'details');el(d,'summary','Older series excluded from decisions · '+older.length);
+  for(const x of older)metric(d,x);
+ }
+ const n=el(main,'section','','panel');el(n,'h2','Research and releases');
+ function link(parent,title,url){
+  const a=el(parent,'a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+ }
+ for(const x of f.stories){
+  const d=el(n,'details');el(d,'summary',x.source+' · '+x.date+' · '+x.title);
+  if(x.summary)el(d,'p',x.summary);
+  link(d,'Read original',x.url);
+ }
+ const s=el(main,'section','','panel');el(s,'h2','Source checks');
+ el(s,'p','Failed checks retry after an hour. A feed drops out of decisions after 48 hours without a successful check.');
+ for(const x of f.sources){
+  const line=el(s,'div','','flex');link(line,x.name,x.url);
+  el(line,'p',(x.as_of?'Last success '+when(x.as_of):'Waiting for first result')+(x.error?' · '+x.error:'')+(x.current?'':' · excluded'));
+ }
+}
+
+function experiments(){
+ const m=data.exchange,items=m.experiments;
+ const intro=el(main,'section','','panel feature');label(intro,'Funded experiments · internal only');
+ el(intro,'h2',items.length?'What did the team learn?':'Waiting for a funded test');
+ el(intro,'p','A winning venture can recruit one to three specialists. They work independently before a reviewer sees the measured result. Findings go back to the market.');
+ const g=el(main,'section','','grid');
+ card(g,'Open tests',items.filter(x=>['pending','queued','working'].includes(x.state)).length);
+ card(g,'Completed',items.filter(x=>x.result).length);
+ card(g,'Below target',items.filter(x=>x.result&&!x.result.passed).length);
+ for(const x of items){
+  const a=el(main,'section','','panel'),t=x.plan.test,r=x.result;
+  label(a,x.firm+' · '+x.state+' · '+x.parent);
+  el(a,'h2',x.plan.hypothesis);
+  const kind={capability:'Blind synthetic test · predicted '+t.forecast+'%',economics:'Stressed net · simulation only',collections:'Reported net on original award',supply:'Free paper units · '+t.key}[t.kind];
+  const amount=n=>t.kind==='capability'?n+'%':t.kind==='supply'?n:usd(n);
+  el(a,'p',kind+' · target '+amount(t.target)+(r?' · observed '+amount(r.value)+' · '+(r.passed?'met':'below target'):' · no result'));
+  if(r&&t.kind==='capability')el(a,'p',r.model+' · '+r.correct+' of '+r.total+' correct · '+(r.gap_points>0?'+':'')+r.gap_points+' percentage points vs forecast. '+r.basis+'.');
+  if(r&&t.kind==='economics')el(a,'p','Base case '+usd(r.base_net)+' · stressed sales '+r.stressed_units+' · break-even units '+(r.breakeven_units??'unreachable'));
+  if(!r)el(a,'p',(x.error?x.error+' · ':'')+'Deadline '+when(x.expires));
+  const more=el(a,'details');el(more,'summary',x.plan.roles.length+' specialist assignments and test inputs');
+  for(const role of x.plan.roles)el(more,'p',role);
+  el(more,'p',JSON.stringify(t));
+  if(x.report){label(a,'Team report');el(a,'p',x.report)}
+ }
+ const box=el(main,'section','','panel');el(box,'h2','Model comparisons');
+ el(box,'p','An owner can compare a new model against the current one on two synthetic cases. A test consumes up to four calls and cannot replace a production model.');
+ for(const c of data.comparisons||[]){
+  label(box,c.provider+' · '+when(c.stamp));
+  for(const [name,results] of Object.entries(c.report.cases)){
+   el(box,'p',name+' · '+results.map((r,i)=>'Case '+(i+1)+(r.valid?' · simulated net '+usd(r.simulated_net)+' · forecast error '+usd(r.absolute_error):' · invalid decision')).join(' / '));
+  }
+ }
+}
+
+function exchange(){
+ const m=data.exchange,p=m.requests.filter(r=>r.state==='pending'),rounds=data.decisions.filter(d=>d.arm==='market');
+ const intro=el(main,'section','','panel feature');label(intro,'Open market · paper only');
+ el(intro,'h2',rounds.length?rounds.at(-1).decision.venture:'Open for new ventures');
+ el(intro,'p',rounds.length?rounds.at(-1).decision.work:'One bidder starts without the portfolio history. The other bidders can found a business, continue one or combine capabilities. No listed business is guaranteed an award.');
+ const g=el(main,'section','','grid');
+ card(g,'Enterprises in play',m.firms.filter(f=>['active','listed'].includes(f.status)).length);
+ card(g,'Owner reviews',p.length);
+ const settled=m.firms.filter(f=>f.settled);card(g,'Reported net · settled',settled.length?usd(settled.reduce((n,f)=>n+f.reported_net,0)):'Unknown');
+ const q=el(main,'section','','panel');el(q,'h2','Resource requests');
+ el(q,'p','Requests carry no spending authority. Review the no-purchase alternative, evidence and maximum downside.');
+ if(!p.length)label(q,'No pending requests');
+ for(const r of [...p,...m.requests.filter(r=>r.state!=='pending')]){
+  const t=r.terms,a=el(q,'details');a.open=r.state==='pending';
+  el(a,'summary',r.firm+' · '+r.state+' · '+t.quantity+' × '+t.category+' · '+usd(t.max_usd)+' total ceiling');
+  if(t.comparison){
+   const x=t.comparison;label(a,x.change+' · '+x.resource);
+   el(a,'p','Estimated incremental net at full cost · low '+usd(x.low-t.max_usd)+' · base '+usd(x.base-t.max_usd)+' · high '+usd(x.high-t.max_usd));
+   el(a,'p','Trial measurement · '+x.measure);
+  }
+  label(a,r.event);for(const k of ['term','basis','alternative','stop']){label(a,k);el(a,'p',t[k])}if(r.reason)el(a,'p',r.reason);
+ }
+ const supply=el(q,'details');el(supply,'summary','What can expand with owner approval?');
+ for(const [k,v] of Object.entries(m.supply)){label(supply,k);el(supply,'p',v)}
+ if(m.news.length){const n=el(main,'section','','panel');el(n,'h2','Market news');for(const r of m.news){label(n,r.firm+' · '+when(r.stamp));el(n,'p',r.body)}}
+ el(main,'h2','Enterprises and collaborators');
+ const grid=el(main,'section','','grid');
+ for(const f of m.firms){
+  const a=el(grid,'article');label(a,f.status+' · '+f.founder+' · '+f.id);el(a,'h2',f.name);
+  el(a,'p',f.awards+' awards from '+f.bids+' bids · '+f.contributions+' contributions');
+  label(a,'Offers');el(a,'p',f.offer);label(a,'Needs');el(a,'p',f.need);
+  if(f.next){label(a,'Next');el(a,'p',f.next)}
+  if(f.collaborators.length){label(a,'Collaborators');el(a,'p',f.collaborators.join(' · '))}
+  if(f.successor)el(a,'p','Merged into '+f.successor);
+  if(f.settled)el(a,'p',usd(f.reported_net)+' reported net · '+f.settled+' settled');
+ }
+ if(!m.firms.length)el(main,'p','The first round can start with no enterprises.');
+}
+
+function shared(){
+ const b=data.commons;
+ const hero=el(main,'section','','panel feature');label(hero,'Questions and evidence');
+ el(hero,'h2',b.open.filter(x=>x.owner).length+' awaiting the owner');
+ el(hero,'p','Reply with a finding or where access is available. Connect credentials separately. Never paste a secret into an answer. Shared records carry no authority.');
+ const render=(a,x)=>{
+   const d=el(a,'details');d.open=x.kind==='ask';
+   el(d,'summary','#'+x.id+' · '+x.author+' · '+(x.owner?'Owner request':x.kind)+(x.parent?' · reply to #'+x.parent:''));
+   if(x.responding_to)el(d,'p','In reply to '+x.responding_to.author+' · '+x.responding_to.body);
+   el(d,'p',x.body);label(d,'Basis · '+when(x.stamp));el(d,'p',x.basis);
+   for(const m of x.matches||[]){label(d,'Archive · '+m.source+' · '+when(m.stamp));el(d,'p',m.excerpt)}
+ };
+ const q=el(main,'section','','panel');el(q,'h2','Open questions');
+ if(!b.open.length)el(q,'p','No open questions.');
+ for(const x of [...b.open].sort((a,b)=>b.owner-a.owner))render(q,x);
+ const a=el(main,'section','','panel');el(a,'h2','Recent contributions');
+ for(const x of b.recent)render(a,x);
+}
+let tabs={};
+if(data.exchange){tabs['Market']=exchange;if(data.allocation)tabs['Allocation']=allocation;tabs['Experiments']=experiments}
+if(data.commons&&data.exchange)tabs['Commons']=shared;
+if(data.frontier)tabs['Frontier']=frontier;
+if(data.cadence)tabs["Cadence"]=cadence;
+if(data.inventory)tabs['Resources']=resources;
+if(data.subscriptions)tabs['Subscriptions']=subscriptions;
+if(data.private?.instantly?.length)tabs['Assignments']=owners;
+if(data.evolution)tabs['Evolution']=evolution;
+if(runs.length)tabs['Comparison']=comparison;
+tabs[runs.length?'Venture workshop':'Decisions']=()=>select([...data.decisions].reverse(),d=>d.event.id+' · '+d.decision.venture);
+if(data.replay)tabs['Replay']=replay;
+tabs['Ledger']=ledger;
+for(let [k,f] of Object.entries(tabs)){let b=el($('nav'),'button',k);b.onclick=()=>{for(let t of $('nav').children)t.setAttribute('aria-pressed',String(t===b));main.replaceChildren();f()}}
+const initial=[...$('nav').children].find(b=>b.textContent.toLowerCase()===(location.hash.slice(1)||(data.fictional?'commons':'')));
+(initial||$('nav').firstChild).click();
+</script></body></html>
