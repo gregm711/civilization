@@ -1,6 +1,20 @@
 # Civilization
 
-A private, local experiment in organizing three frontier models around one owner's objectives. The owner sets the mandate and the limits. Codex, Claude and Gemini can originate work, compete for scarce resources, borrow methods, challenge assumptions and propose changes to the rules. A local ledger preserves the decisions when the models change.
+Civilization is an MIT-licensed Python library for running teams of agents. Define a goal, give independent workers tasks, and decide what evidence each result must pass before another worker can use it.
+
+## Use Civilization in your project
+
+Install from the repository with Python 3.10 or newer. There are no third-party runtime dependencies.
+
+```sh
+python3 -m pip install 'git+https://github.com/gregm711/civilization.git@v0.13.0'
+```
+
+[Run an offline example and connect your models](ENGINE.md). The same scheduler also runs the original business experiment below. Your application supplies its own checks, permissions and storage.
+
+## Local business experiment
+
+The original CLI runs from a source checkout. It coordinates three frontier models around one owner's objectives. The owner sets the mandate and the limits. Codex, Claude and Gemini can originate work, compete for scarce resources, borrow methods, challenge assumptions and propose changes to the rules. A local ledger preserves the decisions when the models change.
 
 **Paper mode.** The runtime allocates hypothetical capacity. It has read-only resource collectors. It can spend subscription quota, generate proposals and record outcomes supplied by the operator. It cannot establish demand or verify collections by itself.
 

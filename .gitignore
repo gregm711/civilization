@@ -12,3 +12,7 @@ __pycache__/
 .DS_Store
 *.subscriptions.json
 *.research.json
+
+build/
+dist/
+*.egg-info/

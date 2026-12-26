@@ -1,11 +1,11 @@
 """Declarative institutions. Each node gets only a bounded model call and evidence."""
 
-from concurrent.futures import ThreadPoolExecutor
 import json
 import re
 
 from .council import RULES, encode, validate, costs, words
 from . import commons
+from .engine import schedule
 
 SINGLE = dict(
     name="Independent investigation",
@@ -109,7 +109,6 @@ def execute(job, invoke, lookup):
     steps = event["workflow"]["steps"]
     seats = book["seats"]
     intermediate = {d for node in steps for d in node.get("after", [])}
-    outputs = {}
     context = encode(
         dict(
             event={k: v for k, v in event.items() if k != "options"},
@@ -124,9 +123,7 @@ def execute(job, invoke, lookup):
         + commons.GUIDE
     )
 
-    def run(i):
-        step = steps[i]
-        parents = {k: outputs[k] for k in step.get("after", [])}
+    def run(i, step, parents):
         evidence = lookup(step["query"]) if "query" in step else []
         terminal = step["id"] not in intermediate
         instruction = ANSWER
@@ -173,20 +170,7 @@ def execute(job, invoke, lookup):
                     item[k] = response[k]
         return item
 
-    waiting = set(range(len(steps)))
-    with ThreadPoolExecutor(max_workers=min(8, len(steps))) as pool:
-        while waiting:
-            ready = [
-                i
-                for i in sorted(waiting)
-                if all(k in outputs for k in steps[i].get("after", []))
-            ]
-            if not ready:
-                raise ValueError("unresolved dependencies")
-            results = list(pool.map(run, ready))
-            for i, item in zip(ready, results):
-                outputs[steps[i]["id"]] = item
-                waiting.remove(i)
+    outputs = schedule(steps, run)
     ends = [outputs[s["id"]] for s in steps if s["id"] not in intermediate]
 
     def combined(key):
