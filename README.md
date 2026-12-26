@@ -7,10 +7,10 @@ Civilization is an MIT-licensed Python library for running teams of agents. Defi
 Install from the repository with Python 3.10 or newer. There are no third-party runtime dependencies.
 
 ```sh
-python3 -m pip install 'git+https://github.com/gregm711/civilization.git@v0.13.0'
+python3 -m pip install 'git+https://github.com/gregm711/civilization.git@v0.14.0'
 ```
 
-[Run an offline example and connect your models](ENGINE.md). The same scheduler also runs the original business experiment below. Your application supplies its own checks, permissions and storage.
+[Run an offline example and connect your models](ENGINE.md). Add an optional [task board](ENGINE.md#persistent-task-board) when contributors need to pick up work across sessions. Your application supplies its own checks and permissions.
 
 ## Local business experiment
 

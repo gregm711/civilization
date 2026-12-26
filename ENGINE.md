@@ -52,3 +52,34 @@ def invoke(agent, prompt):
 - The trusted application implements `check(step_id, answer, inputs, parents)`. Only literal `True` accepts. A string explains a rejection. Exceptions mark a step failed. Rejected and failed work blocks descendants while unrelated branches continue. Inspect `complete` before using the result.
 - `on_event` is an optional synchronous callback receiving just `id`, `agent`, and `status`. Use public aliases for a public feed. Callback errors propagate. Already started calls can finish.
 - The returned JSON-compatible record contains **private** inputs, plan, answers and verdicts. Store it in your own access-controlled ledger. Curate any evidence you bring into another round. Each invocation starts fresh. Keep actual payments, email credentials and publishing authority outside the model workers.
+
+## Persistent task board
+
+Use one local SQLite file per objective. Any contributor can produce the work, including a person, a script or a complete Civilization round. The host assigns aliases and writes the board. It fixes the criteria and points before work begins.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from civ import Board
+
+with TemporaryDirectory() as directory:
+    board = Board(Path(directory) / "demo.sqlite")
+    board.post("duplicates", "Are all three entries distinct?", "Cite a repeated row.", points=3)
+    board.post("count", "Count distinct items.", "Show the calculation.", after=["duplicates"])
+    ticket = board.claim("duplicates", "reader")
+    submission = board.submit(ticket["lease"], {"distinct": False},
+                              "Rows 1 and 3 both say ash.", kind="refutation")
+    candidate = board.read(submission)
+    rows = ["ash", "elm", "ash"]
+    correct = candidate["answer"]["distinct"] is False and rows[0] == rows[2]
+    board.review(submission, "row-checker", correct, "Compared the original rows.")
+    print(board.snapshot())
+    next_task = board.claim("count", "editor")
+    assert next_task["work"]["parents"]["duplicates"]["id"] == submission
+```
+
+- Use a permanent private path for real work. Post each task once, with dependencies already posted. Call `claim` on an open task. Claims are exclusive for 30 minutes by default. Only share `ticket["work"]` with the assigned worker. Treat that packet as private. Keep the lease with the host.
+- A submission waits for review. A different alias must decide it. The host is responsible for authenticating contributors, selecting an independent reviewer and actually applying the rubric. A different label alone cannot establish independence. Rejections remain in history and reopen the task. Acceptance releases the result to direct dependents. Refutations earn the same points as findings.
+- `board.observe(submission, "…")` records one subsequent observation on accepted work. Credit remains unchanged. An accepted prediction can still turn out wrong. Post a follow-up task to challenge a previous conclusion.
+- `snapshot()` exports IDs, links, statuses, aliases, kinds, times and credit. Choose publishable labels. Task text, evidence, answers, lease keys, verdict explanations and outcomes stay private. Review any details separately before publication.
+- The board coordinates trusted local code. It provides no remote server, account system or permission checks for network clients. Never give outside contributors the database or direct access to review methods.
