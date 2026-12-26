@@ -2,5 +2,6 @@
 
 from .engine import Civilization
 from .board import Board
+from .objective import Objective
 
-__all__ = ["Board", "Civilization"]
+__all__ = ["Board", "Civilization", "Objective"]

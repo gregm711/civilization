@@ -94,8 +94,32 @@ def claude_result(out, model):
     return response["result"], reported
 
 
+def search_events(output):
+    """Keep only completed native web tool actions from Codex JSON Lines."""
+    for line in output.splitlines():
+        if not line.strip():
+            continue
+        event = json.loads(line)
+        item = event.get("item", {})
+        if event.get("type") == "item.completed" and item.get("type") == "web_search":
+            yield {k: item[k] for k in ("query", "action") if k in item}
+
+
 class Subscription:
-    def __init__(self, models=None, profiles=None):
+    def __init__(self, models=None, profiles=None, *, web=False, on_search=None):
+        if type(web) is not bool or (on_search is not None and not callable(on_search)):
+            raise TypeError("expected a boolean web flag and optional search observer")
+        self.web = web
+        self.on_search = on_search
+        self.capabilities = (
+            {
+                "codex": {
+                    "web": "Read-only live public web search. Use public queries only."
+                }
+            }
+            if web
+            else {}
+        )
         self.profiles = profiles or {}
         self.models = models or {
             seat: p["model"] for seat, p in self.profiles.items() if p.get("model")
@@ -103,6 +127,9 @@ class Subscription:
         self.calls = []
 
     def __call__(self, seat, prompt, *, research=None):
+        public_web = self.web and seat == "codex"
+        if public_web and research is not None:
+            raise ValueError("public web and private research cannot share a call")
         with tempfile.TemporaryDirectory(prefix="civ-") as directory:
             target = Path(directory) / "final"
             if seat not in self.models:
@@ -161,6 +188,21 @@ class Subscription:
                     prompt,
                 ],
             }[seat]
+            if public_web:
+                cmd[2:2] = [
+                    "--no-read-memories",
+                    "--disable",
+                    "apps",
+                    "--disable",
+                    "plugins",
+                    "--disable",
+                    "shell_tool",
+                    "--disable",
+                    "unified_exec",
+                    "--web-search",
+                    "live",
+                    "--json",
+                ]
             if research is not None:
                 from . import desk
 
@@ -194,12 +236,15 @@ class Subscription:
             )
             try:
                 out, err = p.communicate(
-                    "" if seat == "gemini" else prompt, timeout=180
+                    "" if seat == "gemini" else prompt,
+                    timeout=1200 if public_web else 180,
                 )
             except subprocess.TimeoutExpired:
                 os.killpg(p.pid, signal.SIGKILL)
                 p.communicate()
                 raise RuntimeError(f"{seat} timeout") from None
+            if public_web and self.on_search:
+                self.on_search(seat, prompt, list(search_events(out)))
             if p.returncode:
                 raise RuntimeError(f"{seat} exit {p.returncode}")
             reported = []

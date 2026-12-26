@@ -44,7 +44,17 @@ class Civilization:
     """Reusable plan. Each run has an isolated input snapshot and call allowance."""
 
     @staticmethod
-    def autonomous(goal, *, agents, invoke, check, evaluate, max_calls, workers=4):
+    def autonomous(
+        goal,
+        *,
+        agents,
+        invoke,
+        check,
+        evaluate,
+        max_calls,
+        workers=4,
+        capabilities=None,
+    ):
         """Let the agents design and replace plans under one per-run allowance."""
         from .autonomy import Autonomous
 
@@ -54,6 +64,7 @@ class Civilization:
             invoke=invoke,
             check=check,
             evaluate=evaluate,
+            capabilities=capabilities,
             max_calls=max_calls,
             workers=workers,
         )
