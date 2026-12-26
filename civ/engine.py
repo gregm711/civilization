@@ -43,6 +43,21 @@ def _label(value):
 class Civilization:
     """Reusable plan. Each run has an isolated input snapshot and call allowance."""
 
+    @staticmethod
+    def autonomous(goal, *, agents, invoke, check, evaluate, max_calls, workers=4):
+        """Let the agents design and replace plans under one per-run allowance."""
+        from .autonomy import Autonomous
+
+        return Autonomous(
+            goal,
+            agents=agents,
+            invoke=invoke,
+            check=check,
+            evaluate=evaluate,
+            max_calls=max_calls,
+            workers=workers,
+        )
+
     def __init__(self, goal, steps, *, invoke, check, max_calls, workers=4):
         if not isinstance(goal, str) or not goal.strip():
             raise ValueError("missing goal")

@@ -1,16 +1,16 @@
 # Civilization
 
-Civilization is an MIT-licensed Python library for running teams of agents. Define a goal, give independent workers tasks, and decide what evidence each result must pass before another worker can use it.
+Civilization is an MIT-licensed Python library for running teams of agents. Give a model a goal and a call budget. It can answer alone, organize a temporary team, hand off the next decision, or wait. Your application checks the evidence and judges the final proposal. You can also supply a fixed workflow.
 
 ## Use Civilization in your project
 
 Install from the repository with Python 3.10 or newer. There are no third-party runtime dependencies.
 
 ```sh
-python3 -m pip install 'git+https://github.com/gregm711/civilization.git@v0.14.0'
+python3 -m pip install 'git+https://github.com/gregm711/civilization.git@v0.15.0'
 ```
 
-[Run an offline example and connect your models](ENGINE.md). Add an optional [task board](ENGINE.md#persistent-task-board) when contributors need to pick up work across sessions. Your application supplies its own checks and permissions.
+[Try autonomous mode offline](AUTONOMY.md) or [define a fixed plan and connect models](ENGINE.md). Add an optional [task board](ENGINE.md#persistent-task-board) when contributors need to pick up work across sessions. Your application supplies its own checks and permissions.
 
 ## Local business experiment
 

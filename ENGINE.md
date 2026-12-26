@@ -1,5 +1,7 @@
 # Using Civilization as a library
 
+Use [autonomous mode](AUTONOMY.md) when the agents should decide how to organize. Use the fixed workflow below when the application knows the steps in advance. Both share the same scheduler and dependency checks.
+
 Two readers work independently. A third agent receives both answers only if each passes the host's check. Run the example after installing Civilization, or from the repository root. The example uses recorded replies and makes no external calls.
 
 ```python
