@@ -124,11 +124,13 @@ def deliberate(
     lead=0,
     before=lambda s: None,
     goal="Maximize sustainable owner profit.",
+    *,
+    panel=None,
 ):
     validate(event)
     if arm not in ARMS:
         raise ValueError(arm)
-    seats = SEATS[lead:] + SEATS[:lead]
+    seats = panel if panel is not None else SEATS[lead:] + SEATS[:lead]
     chair = seats[0]
     base = (
         RULES

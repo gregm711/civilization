@@ -46,6 +46,8 @@ def invoke(agent, prompt):
     return Subscription()(routes[agent], prompt)
 ```
 
+To use [Grok 5](SUBSCRIPTIONS.md#grok-5) for the critic, set `routes["critic"] = "grok"` before the login checks.
+
 ## Contract
 
 - Supply 1–32 steps with unique IDs. IDs and agent labels start with a lowercase letter and contain up to 48 lowercase letters, digits, underscores or hyphens. Every ID in `after` must occur earlier. Each wave runs up to `workers` calls concurrently (default 4, maximum 8). Use thread-safe callbacks or set `workers=1`.

@@ -7,7 +7,7 @@ Civilization is an MIT-licensed Python library for running teams of agents. Give
 Install from the repository with Python 3.10 or newer. There are no third-party runtime dependencies.
 
 ```sh
-python3 -m pip install 'git+https://github.com/gregm711/civilization.git@v0.16.0'
+python3 -m pip install 'git+https://github.com/gregm711/civilization.git@v0.17.0'
 ```
 
 [Try autonomous mode offline](AUTONOMY.md) or [define a fixed plan and connect models](ENGINE.md). Add an optional [task board](ENGINE.md#persistent-task-board) when contributors need to pick up work across sessions. Your application supplies its own checks and permissions.
@@ -16,7 +16,7 @@ python3 -m pip install 'git+https://github.com/gregm711/civilization.git@v0.16.0
 
 ## Local business experiment
 
-The original CLI runs from a source checkout. It coordinates three frontier models around one owner's objectives. The owner sets the mandate and the limits. Codex, Claude and Gemini can originate work, compete for scarce resources, borrow methods, challenge assumptions and propose changes to the rules. A local ledger preserves the decisions when the models change.
+The original CLI runs from a source checkout. It coordinates up to four model providers around one owner's objectives. The owner sets the mandate and the limits. Codex, Claude, Gemini and optionally [Grok 5](SUBSCRIPTIONS.md#grok-5) can originate work, compete for scarce resources, borrow methods, challenge assumptions and propose changes to the rules. A local ledger preserves the decisions when the models change.
 
 **Paper mode.** The runtime allocates hypothetical capacity. It has read-only resource collectors. It can spend subscription quota, generate proposals and record outcomes supplied by the operator. It cannot establish demand or verify collections by itself.
 

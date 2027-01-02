@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import re
 import time
-from .models import SEATS, MODELS
+from .models import PROVIDERS, SEATS, MODELS
 from . import meters, cadence
 
 TTL = 900
@@ -55,7 +55,7 @@ def validate(raw):
         if (
             any(not re.fullmatch("[a-z][a-z0-9_-]{0,31}", v) for v in (pool, alias))
             or alias in out
-            or r["provider"] not in SEATS
+            or r["provider"] not in PROVIDERS
         ):
             raise ValueError("invalid subscription profile")
         p = {"reserve": 0, "daily_calls": None, "enabled": True, "pool": pool, **r}
@@ -280,7 +280,7 @@ def selectors(c):
         "SELECT observations FROM readings ORDER BY seq DESC LIMIT 1"
     ).fetchone()
     if not row:
-        return {seat: [selector] for seat, selector in MODELS.items()}
+        return {seat: [MODELS[seat]] for seat in SEATS}
     result = {}
     for p in json.loads(row[0]):
         if p.get("model") and not p.get("issue"):
@@ -347,6 +347,10 @@ def verify_identity(db, p):
             raise RuntimeError("Codex currently unavailable")
     else:
         identity, _ = meters.who(p)
+        if p["provider"] == "grok":
+            _, weekly = meters.grok_usage(p)
+            if weekly["left"] <= p.get("reserve", 0):
+                raise RuntimeError("Grok currently unavailable")
     with db.db() as c:
         key = c.execute("SELECT salt FROM fleet_secret").fetchone()[0]
         expected = c.execute(

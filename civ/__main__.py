@@ -9,7 +9,7 @@ from pathlib import Path
 from .store import Ledger
 from .worker import step
 from .commons import pulse, search
-from .models import SEATS, verify
+from .models import PROVIDERS, SEATS, verify
 
 
 def main():
@@ -17,7 +17,8 @@ def main():
     parser = argparse.ArgumentParser(prog="python3 -m civ")
     parser.add_argument("--db", type=Path, default=Path(".state/city.sqlite"))
     cmds = parser.add_subparsers(dest="cmd", required=True)
-    for name in ("doctor", "status", "pause", "resume", "demo"):
+    cmds.add_parser("doctor").add_argument("provider", nargs="?", choices=PROVIDERS)
+    for name in ("status", "pause", "resume", "demo"):
         cmds.add_parser(name)
     for name in ("policy", "queue"):
         c = cmds.add_parser(name)
@@ -85,7 +86,7 @@ def main():
     c.add_argument("cost", type=int)
     c.add_argument("evidence")
     c = cmds.add_parser("compare-model")
-    c.add_argument("provider", choices=SEATS)
+    c.add_argument("provider", choices=PROVIDERS)
     c.add_argument("candidate")
     c.add_argument("--subscriptions", action="store_true", required=True)
     cmds.add_parser("market").add_argument(
@@ -123,7 +124,7 @@ def main():
     )
     a = parser.parse_args()
     if a.cmd == "doctor":
-        for s in SEATS:
+        for s in (a.provider,) if a.provider else SEATS:
             verify(s)
             print(s, "subscription detected")
         return

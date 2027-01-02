@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .council import ARMS, costs, encode, validate
-from .models import SEATS
+from .models import PROVIDERS, SEATS, roster
 from .commons import search
 from . import (
     inventory,
@@ -342,10 +342,12 @@ class Ledger:
                     (now - now % 86400,),
                 )
             )
-            lead = c.execute("SELECT count(*) FROM decisions").fetchone()[0] % 3
-
             fleet.check_config(c, config)
             snapshot = fleet.status(c, now)
+            providers = roster(snapshot)
+            lead = c.execute("SELECT count(*) FROM decisions").fetchone()[0] % len(
+                providers
+            )
             exchange = (
                 market.enabled(c)
                 and p["arm"] == "civilization"
@@ -429,16 +431,26 @@ class Ledger:
                 else:
                     event["lab"]["seats"] = layout
 
+            # Rotate the same three council roles across the enrolled providers.
+            panel = providers[lead:] + providers[:lead]
+            if not plan and providers != SEATS:
+                ready = {
+                    r["provider"] for r in snapshot["profiles"] if not r.get("issue")
+                }
+                panel = tuple(s for s in panel if s in ready)[:3]
+                if len(panel) < (1 if p["arm"] == "solo" else 3):
+                    return
+
             def need(seat):
                 if exchange or experiment:
                     return layout.count(seat)
                 if p["arm"] == "solo":
-                    return 4 if SEATS[lead] == seat else 0
-                return 2 if SEATS[lead] == seat else 1
+                    return 4 if panel[0] == seat else 0
+                return panel.count(seat) + int(panel[0] == seat)
 
             size = len(layout) if plan else 4
             if remaining < size or any(
-                used.get(s, 0) + need(s) > p["daily_per_seat"] for s in SEATS
+                used.get(s, 0) + need(s) > p["daily_per_seat"] for s in providers
             ):
                 return
             routes = {}
@@ -446,7 +458,7 @@ class Ledger:
                 routes = (
                     plan["routes"]
                     if plan
-                    else fleet.route(snapshot, {s: need(s) for s in SEATS})
+                    else fleet.route(snapshot, {s: need(s) for s in providers})
                 )
                 if not routes:
                     return
@@ -480,6 +492,7 @@ class Ledger:
                     policy=p,
                     memory=memory,
                     lead=lead,
+                    panel=panel,
                     inventory_revision=inventory_revision,
                     method=method,
                 ),
@@ -520,7 +533,7 @@ class Ledger:
             if budget and budget["remaining"] < 1:
                 raise RuntimeError("owner ceiling reached")
             if (
-                seat not in SEATS
+                seat not in PROVIDERS
                 or total >= p["daily_calls"]
                 or indiv >= p["daily_per_seat"]
                 or c.execute(

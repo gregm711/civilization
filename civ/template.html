@@ -243,6 +243,7 @@ function subscriptions(){
  const snap=data.subscriptions, now=Date.now()/1000;
  const pct=n=>Number(n.toFixed(2)).toLocaleString('en-US')+'%';
  const names={codex:'Codex',claude:'Claude',gemini:'AGY · Gemini'};
+ if(snap.profiles.some(x=>x.provider==='grok'))names.grok='Grok 5';
  const fresh=x=>x.stamp&&now>=x.stamp&&now<x.stamp+snap.ttl&&!x.windows.some(w=>w.applies&&w.reset&&w.reset<=now);
  const title=el(main,'section','','panel feature');
  label(title,'Provider readings · '+when(snap.stamp));

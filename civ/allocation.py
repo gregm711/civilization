@@ -7,7 +7,7 @@ import math
 import re
 import time
 
-from .models import MODELS, SEATS
+from .models import MODELS, SEATS, roster
 
 DAY = 86400
 SCHEMA = """
@@ -238,7 +238,8 @@ def plan(c, event, snapshot, used, p, lead, now, branch=None):
     memory = stats(c, now)
     prices = pool_costs(c, snapshot, now)
     mode = mode_for(c)
-    order = SEATS[lead:] + SEATS[:lead]
+    providers = roster(snapshot) if snapshot else SEATS
+    order = providers[lead:] + providers[:lead]
     # The marginal price is specific to the required group size and shared pool.
     choices = {}
     for seat in order:
@@ -352,7 +353,7 @@ def plan(c, event, snapshot, used, p, lead, now, branch=None):
                     scarcity=sum(fee[s] for s in layout) / n,
                     novelty=sum(1 / math.sqrt(1 + x.get("n", 0)) for x in rows) / n,
                     independent=int(layout[0] != layout[-1]),
-                    diversity=len(counts) / len(SEATS),
+                    diversity=len(counts) / len(providers),
                 )
             )
         if best is None or rank > best[0]:

@@ -13,6 +13,7 @@ SCHEMA = """CREATE TABLE IF NOT EXISTS model_checks(
 FAMILIES = {
     "codex": r"gpt-[0-9][a-z0-9.-]*",
     "claude": r"claude-opus-[0-9][a-z0-9.-]*",
+    "grok": r"grok-5(?:-beta)?",
     "gemini": r"gemini-[0-9][a-z0-9.-]*",
 }
 

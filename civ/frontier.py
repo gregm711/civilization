@@ -384,7 +384,7 @@ def packet(c, now):
                     r
                     for r in pool
                     if re.search(
-                        r"\b(introducing|release|launch|gpt|claude|gemini|codex|benchmark|capabilities)\b",
+                        r"\b(introducing|release|launch|gpt|claude|gemini|grok|codex|benchmark|capabilities)\b",
                         r["title"],
                         re.I,
                     )

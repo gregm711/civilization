@@ -9,16 +9,19 @@ import tempfile
 import time
 from zoneinfo import ZoneInfo
 
-from .models import clean_env
+from .models import GROK_MODELS, clean_env
 
 
 def environment(profile):
     env = clean_env()
     path = profile.get("directory")
     if path:
-        key = {"codex": "CODEX_HOME", "claude": "CLAUDE_CONFIG_DIR", "gemini": "HOME"}[
-            profile["provider"]
-        ]
+        key = {
+            "codex": "CODEX_HOME",
+            "claude": "CLAUDE_CONFIG_DIR",
+            "gemini": "HOME",
+            "grok": "GROK_HOME",
+        }[profile["provider"]]
         if key == "HOME":
             env.pop("XDG_CONFIG_HOME", None)
         env[key] = path
@@ -122,6 +125,20 @@ def who(profile, info=None):
         return a["email"].strip().lower() + "|" + (a.get("orgId") or ""), a[
             "subscriptionType"
         ]
+    if seat == "grok":
+        a = json.loads(command(profile, "grok", "whoami", "--format", "json"))
+        user = a.get("userInfo") or {}
+        uid = user.get("userId")
+        if (
+            a.get("status") != "authenticated"
+            or a.get("isAuthenticated") is not True
+            or a.get("hasAccessToken") is not True
+            or a.get("hasRefreshToken") is not True
+            or type(uid) not in (str, int)
+            or not str(uid).strip()
+        ):
+            raise ValueError("Grok subscription login required")
+        return str(uid).strip(), "Grok"
     msg = command(profile, "agy", "login", "--status")
     found = re.search(r"Signed in as (\S+@\S+) \(Google OAuth\)", msg)
     if not found:
@@ -245,6 +262,35 @@ def agy_windows(data):
     return windows, False
 
 
+def grok_model(output):
+    listed = set(
+        re.findall(r"^\s*[-*] (grok-[^\s]+)(?: \(default\))?[ \t]*$", output, re.M)
+    )
+    for model in GROK_MODELS:
+        if model in listed:
+            return model
+    raise ValueError("no eligible Grok 5 model")
+
+
+def grok_usage(profile):
+    data = json.loads(command(profile, "grok", "usage", "--json"))
+    used = data.get("usedPercent")
+    if (
+        data.get("status") != "ok"
+        or data.get("partialFailure") is not None
+        or data.get("period") != "weekly"
+        or not isinstance(data.get("plan"), str)
+        or not data["plan"].strip()
+        or type(used) not in (float, int)
+    ):
+        raise ValueError("unverified Grok usage")
+    reset = dt.datetime.fromisoformat(data["resetsAt"].replace("Z", "+00:00"))
+    if reset.tzinfo is None or reset.timestamp() <= time.time():
+        raise ValueError("invalid Grok reset")
+    # Only the included quota counts, even if overage billing is enabled.
+    return data["plan"], window("weekly", 100 - used, int(reset.timestamp()))
+
+
 def codex_model(catalog):
     """The account's visible recommended model. Never run a lightweight default silently."""
     visible = [r for r in catalog["data"] if not r.get("hidden")]
@@ -297,7 +343,11 @@ def inspect(profile):
         windows, blocked = codex_windows(result[2])
     else:
         identity, plan = who(profile)
-        if seat == "claude":
+        if seat == "grok":
+            model = grok_model(command(profile, "grok", "models"))
+            plan, weekly = grok_usage(profile)
+            windows, blocked = [weekly], weekly["left"] <= 0
+        elif seat == "claude":
             output = json.loads(
                 command(
                     profile,

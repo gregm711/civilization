@@ -33,6 +33,8 @@ def capture(c, job, now, pool=None):
             "lead",
         )
     }
+    if job.get("panel") and not job.get("plan"):
+        context["panel"] = job["panel"]
     context["cadence"] = cadence.counts(c, now, job["policy"])
     seat = job["plan"]["seats"][0] if job.get("batch") else None
     c.execute(

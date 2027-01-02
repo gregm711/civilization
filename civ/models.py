@@ -9,10 +9,28 @@ import tempfile
 import time
 from pathlib import Path
 
+# Keep the original offline comparisons and unconfigured councils reproducible.
 SEATS = ("codex", "claude", "gemini")
-BINS = dict(zip(SEATS, ("codex", "claude", "agy")))
+PROVIDERS = (*SEATS, "grok")
+BINS = dict(zip(PROVIDERS, ("codex", "claude", "agy", "grok")))
+GROK_MODELS = ("grok-5", "grok-5-beta")
 # Policy labels for offline planning. Only a resolved CLI ID goes to inference.
-MODELS = {"codex": "catalog-default", "claude": "opus", "gemini": "catalog-high"}
+MODELS = {
+    "codex": "catalog-default",
+    "claude": "opus",
+    "gemini": "catalog-high",
+    "grok": "grok-5",
+}
+
+
+def roster(snapshot):
+    """Opt in through the ledger. Historical replays use the original three."""
+    if snapshot and any(
+        p["provider"] == "grok" and p.get("enabled", True)
+        for p in snapshot["profiles"]
+    ):
+        return PROVIDERS
+    return SEATS
 
 
 def clean_env():
@@ -37,6 +55,11 @@ def clean_env():
 def verify(seat):
     if not shutil.which(BINS[seat]):
         raise RuntimeError(f"{seat} missing")
+    if seat == "grok":
+        from . import meters
+
+        meters.who({"provider": seat})
+        return
     cmd = {
         "codex": ["codex", "login", "status"],
         "claude": ["claude", "auth", "status", "--json"],
@@ -94,6 +117,27 @@ def claude_result(out, model):
     return response["result"], reported
 
 
+def grok_result(out, model):
+    response = json.loads(out)
+    if not isinstance(response, dict) or not isinstance(response.get("result"), str):
+        raise ValueError("missing Grok result")
+    usage = response.get("modelUsage")
+    if (
+        response.get("subtype") != "success"
+        or response.get("is_error") is not False
+        or response.get("stopReason") != "end_turn"
+        or response.get("num_turns") != 1
+        or not isinstance(usage, dict)
+        or list(usage) != [model]
+        or not isinstance(usage[model], dict)
+        or usage[model].get("modelCalls") != 1
+    ):
+        raise RuntimeError(
+            "Grok failed, made extra calls or changed the requested model"
+        )
+    return response["result"], [model]
+
+
 def search_events(output):
     """Keep only completed native web tool actions from Codex JSON Lines."""
     for line in output.splitlines():
@@ -139,8 +183,12 @@ class Subscription:
                     raise RuntimeError("refresh subscriptions to resolve model")
                 # Standalone CLI sessions without a profile file.
                 _, reading = meters.inspect({"provider": seat})
+                if seat == "grok" and reading["blocked"]:
+                    raise RuntimeError("Grok subscription exhausted")
                 self.models[seat] = reading["model"]
             model = self.models[seat]
+            if seat == "grok" and model not in GROK_MODELS:
+                raise ValueError("expected a Grok 5 model ID")
             cmd = {
                 "codex": [
                     "codex",
@@ -172,6 +220,26 @@ class Subscription:
                     "json",
                     "--model",
                     model,
+                    "-p",
+                ],
+                "grok": [
+                    "grok",
+                    "--model",
+                    model,
+                    # An empty allowlist can mean unrestricted. Remove its only entry.
+                    "--tools",
+                    "read_file",
+                    "--disallowed-tools",
+                    "read_file",
+                    "--no-memory",
+                    "--no-subagents",
+                    "--disable-web-search",
+                    "--permission-mode",
+                    "dontAsk",
+                    "--max-turns",
+                    "1",
+                    "--output-format",
+                    "json",
                     "-p",
                 ],
                 "gemini": [
@@ -252,6 +320,8 @@ class Subscription:
                 out = target.read_text()
             elif seat == "claude":
                 out, reported = claude_result(out, model)
+            elif seat == "grok":
+                out, reported = grok_result(out, model)
             self.calls.append(
                 dict(
                     seat=seat,

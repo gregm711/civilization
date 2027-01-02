@@ -96,6 +96,7 @@ def perform(store, job, brain, clock):
                 job["lead"],
                 charge,
                 p["goal"],
+                panel=job["panel"],
             )
         record["calls"] = list(getattr(brain, "calls", [])) + [
             x for client in clients.values() for x in getattr(client, "calls", [])
